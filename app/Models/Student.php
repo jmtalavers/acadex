@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** @property int $id
+ * @property int $user_id
+ * @property int $program_id
+ * @property int|null $curriculum_id
+ * @property string $student_number
+ * @property int $year_level
+ * @property string $status
+ */
+#[Fillable(['user_id', 'program_id', 'curriculum_id', 'student_number', 'admission_date', 'year_level', 'status'])]
+class Student extends Model
+{
+    protected function casts(): array
+    {
+        return ['admission_date' => 'date', 'year_level' => 'integer'];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Program, $this> */
+    public function program(): BelongsTo
+    {
+        return $this->belongsTo(Program::class);
+    }
+
+    /** @return BelongsTo<Curriculum, $this> */
+    public function curriculum(): BelongsTo
+    {
+        return $this->belongsTo(Curriculum::class);
+    }
+
+    /** @return HasMany<Enrollment, $this> */
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+}

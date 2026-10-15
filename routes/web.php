@@ -1,0 +1,136 @@
+<?php
+
+use App\Http\Controllers\Admin\AcademicResourceController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\CampusAnnouncementController;
+use App\Http\Controllers\Admin\RegistrarStudentEnrollmentController;
+use App\Http\Controllers\Admin\SchoolSettingController;
+use App\Http\Controllers\Admin\StudentMigrationController;
+use App\Http\Controllers\Admin\UserAccessController;
+use App\Http\Controllers\CampusAnnouncementImageController;
+use App\Http\Controllers\CourseAnnouncementImageController;
+use App\Http\Controllers\CourseAnnouncementReactionController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentAssignmentController;
+use App\Http\Controllers\FacultyAssignmentApprovalController;
+use App\Http\Controllers\FacultyAttendanceController;
+use App\Http\Controllers\FacultyClassController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PrivateMessagingController;
+use App\Http\Controllers\ProfilePhotoController;
+use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\StudentClassmateController;
+use App\Http\Controllers\StudentCourseRegistrationController;
+use App\Http\Controllers\StudentPortalController;
+use App\Http\Controllers\StudentSubjectController;
+use App\Http\Controllers\WorkspaceController;
+use Illuminate\Support\Facades\Route;
+
+Route::inertia('/', 'welcome')->name('home');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('password/change', [SecurityController::class, 'forceChange'])->name('password.change');
+    Route::put('password/change', [SecurityController::class, 'updateForcedPassword'])->middleware('throttle:6,1')->name('password.change.update');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('course-announcement-images/{image}', [CourseAnnouncementImageController::class, 'show'])->name('course-announcement-images.show');
+    Route::get('campus-announcement-images/{image}', [CampusAnnouncementImageController::class, 'show'])->name('campus-announcement-images.show');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('messages', [PrivateMessagingController::class, 'index'])->name('messages.index');
+    Route::get('messages/widget', [PrivateMessagingController::class, 'widget'])->name('messages.widget');
+    Route::get('messages/users/{user}/photo', [ProfilePhotoController::class, 'showConversationParticipant'])->name('messages.photo.show');
+    Route::post('messages', [PrivateMessagingController::class, 'start'])->middleware('throttle:30,1')->name('messages.start');
+    Route::post('messages/{conversation}', [PrivateMessagingController::class, 'send'])->middleware('throttle:30,1')->name('messages.send');
+
+    foreach (['admin', 'registrar', 'accounting', 'department', 'faculty'] as $portal) {
+        Route::get($portal, WorkspaceController::class)
+            ->defaults('portal', $portal)
+            ->middleware('can:'.$portal.'.view')
+            ->name($portal.'.dashboard');
+    }
+
+    Route::get('admin/users', [UserAccessController::class, 'index'])
+        ->middleware('can:users.manage')
+        ->name('admin.users');
+
+    Route::get('admin/announcements', [CampusAnnouncementController::class, 'index'])->middleware('can:campus-announcements.manage')->name('admin.announcements.index');
+    Route::post('admin/announcements', [CampusAnnouncementController::class, 'store'])->middleware(['can:campus-announcements.manage', 'throttle:10,1'])->name('admin.announcements.store');
+    Route::put('admin/announcements/{announcement}', [CampusAnnouncementController::class, 'update'])->middleware(['can:campus-announcements.manage', 'throttle:10,1'])->name('admin.announcements.update');
+
+    Route::post('admin/users', [UserAccessController::class, 'store'])
+        ->middleware(['can:users.create', 'password.confirm', 'throttle:10,1'])
+        ->name('admin.users.store');
+
+    Route::put('admin/users/{user}/access', [UserAccessController::class, 'update'])
+        ->middleware(['can:users.manage', 'password.confirm', 'throttle:30,1'])
+        ->name('admin.users.access');
+
+    Route::get('admin/settings', [SchoolSettingController::class, 'edit'])
+        ->middleware('can:settings.manage')
+        ->name('admin.settings');
+
+    Route::put('admin/settings', [SchoolSettingController::class, 'update'])
+        ->middleware(['can:settings.manage', 'password.confirm', 'throttle:10,1'])
+        ->name('admin.settings.update');
+
+    Route::get('admin/faculty-assignments', [FacultyAssignmentApprovalController::class, 'index'])
+        ->middleware('can:users.manage')->name('admin.faculty-assignments.index');
+    Route::post('admin/faculty-assignments/{assignment}/approve', [FacultyAssignmentApprovalController::class, 'approve'])
+        ->middleware(['can:users.manage', 'throttle:30,1'])->name('admin.faculty-assignments.approve');
+    Route::post('admin/faculty-assignments/{assignment}/reject', [FacultyAssignmentApprovalController::class, 'reject'])
+        ->middleware(['can:users.manage', 'throttle:30,1'])->name('admin.faculty-assignments.reject');
+    Route::get('department/assignments', [DepartmentAssignmentController::class, 'index'])->middleware('can:department.view')->name('department.assignments');
+    Route::post('department/assignments/{offering}', [DepartmentAssignmentController::class, 'store'])->middleware(['can:department.view', 'throttle:30,1'])->name('department.assignments.store');
+
+    Route::get('admin/audit', AuditLogController::class)
+        ->middleware('can:audit.view')
+        ->name('admin.audit');
+
+    Route::prefix('admin/academic')->name('admin.academic.')->middleware('can:academic.manage')->group(function (): void {
+        Route::get('/', [AcademicResourceController::class, 'catalog'])->name('catalog');
+        Route::get('students/{student}/sections', [RegistrarStudentEnrollmentController::class, 'show'])->name('students.sections');
+        Route::post('students/{student}/sections', [RegistrarStudentEnrollmentController::class, 'store'])->middleware('throttle:30,1')->name('students.sections.assign');
+        Route::post('students/{student}/subjects', [RegistrarStudentEnrollmentController::class, 'assignSubjects'])->middleware('throttle:30,1')->name('students.subjects.assign');
+        Route::get('students/template', [StudentMigrationController::class, 'template'])->name('students.template');
+        Route::get('students/export', [StudentMigrationController::class, 'export'])->name('students.export');
+        Route::post('students/import', [StudentMigrationController::class, 'import'])->middleware('throttle:5,1')->name('students.import');
+        Route::get('{resource}', [AcademicResourceController::class, 'index'])->name('index');
+        Route::post('{resource}', [AcademicResourceController::class, 'store'])->name('store');
+        Route::put('{resource}/{record}', [AcademicResourceController::class, 'update'])->name('update');
+        Route::delete('{resource}/{record}', [AcademicResourceController::class, 'destroy'])->name('destroy');
+        Route::post('offerings/{offering}/publish-grades', [AcademicResourceController::class, 'releaseGrades'])->name('publish-grades');
+    });
+
+    Route::middleware('can:faculty.view')->prefix('faculty/classes')->name('faculty.classes.')->group(function (): void {
+        Route::get('/', [FacultyClassController::class, 'index'])->name('index');
+        Route::get('{offering}', [FacultyClassController::class, 'show'])->name('show');
+        Route::put('{offering}/enrollments/{enrollment}/grade', [FacultyClassController::class, 'grade'])->name('grade');
+        Route::post('{offering}/announcements', [FacultyClassController::class, 'announcement'])->name('announcements.store');
+        Route::put('{offering}/announcements/{announcement}', [FacultyClassController::class, 'updateAnnouncement'])->name('announcements.update');
+        Route::post('{offering}/comments/{comment}/reply', [FacultyClassController::class, 'reply'])->middleware('throttle:30,1')->name('comments.reply');
+        Route::post('{offering}/attendance', [FacultyAttendanceController::class, 'store'])->middleware('throttle:30,1')->name('attendance.store');
+    });
+    Route::get('faculty/grades', [FacultyClassController::class, 'gradebook'])
+        ->middleware('can:faculty.view')->name('faculty.grades');
+});
+
+// Student Portal
+Route::middleware(['auth', 'verified', 'can:student-portal.view'])->group(function () {
+    Route::get('student', StudentPortalController::class)->name('student.dashboard');
+    Route::get('student/courses', [StudentCourseRegistrationController::class, 'index'])->name('student.courses');
+    Route::get('student/profile', StudentPortalController::class)->name('student.profile');
+    Route::get('student/subjects', StudentPortalController::class)->name('student.subjects');
+    Route::get('student/subjects/{offering}', [StudentSubjectController::class, 'show'])->name('student.subjects.show');
+    Route::get('student/classmates', StudentClassmateController::class)->name('student.classmates');
+    Route::get('student/classmates/{student}/photo', [ProfilePhotoController::class, 'showClassmate'])->name('student.classmates.photo');
+    Route::post('student/announcements/{announcement}/comments', [StudentSubjectController::class, 'comment'])->middleware('throttle:30,1')->name('student.announcements.comments.store');
+    Route::post('student/announcements/{announcement}/reaction', [CourseAnnouncementReactionController::class, 'toggle'])->middleware('throttle:60,1')->name('student.announcements.reaction');
+    Route::delete('student/comments/{comment}', [StudentSubjectController::class, 'deleteComment'])->name('student.comments.destroy');
+    Route::get('student/grades', StudentPortalController::class)->name('student.grades');
+    Route::get('student/announcements', StudentPortalController::class)->name('student.announcements');
+});
+
+require __DIR__.'/settings.php';
