@@ -589,5 +589,5 @@ export default function ClassRoster({
     );
 }
 ClassRoster.layout = (page: React.ReactNode) => (
-    <DashboardLayout>{page}</DashboardLayout>
+    <DashboardLayout breadcrumbs={[{ title: 'Faculty dashboard', href: '/dashboard' }, { title: 'My classes', href: '/faculty/classes' }, { title: 'Class roster', href: '/faculty/classes' }]}>{page}</DashboardLayout>
 );

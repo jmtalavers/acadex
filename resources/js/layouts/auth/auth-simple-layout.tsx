@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
@@ -8,6 +8,7 @@ export default function AuthSimpleLayout({
     title,
     description,
 }: AuthLayoutProps) {
+    const { branding } = usePage().props;
     return (
         <div className="grid min-h-svh bg-background lg:grid-cols-2">
             <aside className="relative hidden flex-col justify-between overflow-hidden bg-blue-950 p-12 text-white lg:flex xl:p-16">
@@ -19,8 +20,8 @@ export default function AuthSimpleLayout({
                     href={home()}
                     className="relative flex w-fit items-center gap-3 text-2xl font-semibold"
                 >
-                    <AppLogoIcon className="size-9" />
-                    Acadex
+                    {branding.logo_url ? <img src={branding.logo_url} alt="" className="size-9 rounded object-contain" /> : <AppLogoIcon className="size-9" />}
+                    {branding.site_name}
                 </Link>
                 <div className="relative my-20 max-w-lg">
                     <p className="mb-5 text-xs font-semibold tracking-[0.2em] text-blue-200 uppercase">
@@ -36,7 +37,7 @@ export default function AuthSimpleLayout({
                     </p>
                 </div>
                 <p className="relative text-xs text-blue-200">
-                    Acadex · College information and student services
+                    {branding.site_name} · {branding.footer_text}
                 </p>
             </aside>
             <main className="flex items-center justify-center px-6 py-12 sm:px-12">
@@ -45,8 +46,8 @@ export default function AuthSimpleLayout({
                         href={home()}
                         className="flex w-fit items-center gap-2 text-xl font-semibold text-primary lg:hidden"
                     >
-                        <AppLogoIcon className="size-8" />
-                        Acadex
+                        {branding.logo_url ? <img src={branding.logo_url} alt="" className="size-8 rounded object-contain" /> : <AppLogoIcon className="size-8" />}
+                        {branding.site_name}
                     </Link>
                     <div>
                         <p className="mb-3 text-xs font-medium tracking-widest text-primary uppercase">

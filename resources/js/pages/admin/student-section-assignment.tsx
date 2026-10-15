@@ -1,5 +1,5 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, Users } from 'lucide-react';
+import { Head, useForm } from '@inertiajs/react';
+import { BookOpen, Users } from 'lucide-react';
 import { PageHeader } from '@/components/campus';
 import { Button } from '@/components/ui/button';
 import DashboardLayout from '@/layouts/dashboard-layout';
@@ -38,12 +38,11 @@ export default function StudentSectionAssignment({
 
     return <>
         <Head title={`Assign subjects · ${student.name}`} />
-        <DashboardLayout>
+        <DashboardLayout breadcrumbs={[{ title: 'Administration', href: '/admin' }, { title: 'Academic setup', href: '/admin/academic' }, { title: 'Students', href: '/admin/academic/students' }, { title: 'Assign enrollment', href: '/admin/academic/students' }]}>
             <PageHeader
                 eyebrow="Registrar / Student records"
                 title="Assign student enrollment"
                 description="Choose a regular section for the full curriculum or assign an irregular student subject by subject."
-                actions={<Button variant="outline" asChild><Link href="/admin/academic/students"><ArrowLeft className="mr-2 size-4"/>Back to students</Link></Button>}
             />
 
             <section className="rounded-2xl border bg-card p-5 shadow-sm">

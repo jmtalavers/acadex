@@ -39,10 +39,12 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $roles = array_values(array_filter(Role::cases(), fn (Role $role): bool => $user?->hasRole($role) ?? false));
+        $branding = SchoolSetting::branding();
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => $branding['site_name'],
+            'branding' => [...$branding, 'logo_url' => $branding['logo_path'] !== null ? route('branding.logo.show') : null],
             'auth' => [
                 'user' => array_merge($user?->only(['id', 'name', 'email', 'email_verified_at', 'created_at', 'updated_at']) ?? [], ['avatar' => $user?->profile_photo_path !== null ? route('profile.photo.show') : null, 'must_change_password' => $user?->must_change_password ?? false]),
                 'roles' => array_map(fn (Role $role): array => ['value' => $role->value, 'label' => $role->label(), 'home' => $role->home()], $roles),

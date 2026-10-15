@@ -108,6 +108,15 @@ export function AppSidebar() {
                   },
               ]
             : []),
+        ...(auth.roles.some((role) => role.value === 'super_administrator')
+            ? [
+                  {
+                      title: 'Branding & CMS',
+                      href: '/admin/branding',
+                      icon: Settings,
+                  },
+              ]
+            : []),
         ...(auth.permissions.includes('audit.view')
             ? [
                   {

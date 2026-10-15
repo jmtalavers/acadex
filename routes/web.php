@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AcademicResourceController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BrandingController;
 use App\Http\Controllers\Admin\CampusAnnouncementController;
 use App\Http\Controllers\Admin\RegistrarStudentEnrollmentController;
 use App\Http\Controllers\Admin\SchoolSettingController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+Route::get('branding/logo', [BrandingController::class, 'logo'])->name('branding.logo.show');
 
 Route::middleware('auth')->group(function (): void {
     Route::get('password/change', [SecurityController::class, 'forceChange'])->name('password.change');
@@ -75,6 +77,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('admin/settings', [SchoolSettingController::class, 'update'])
         ->middleware(['can:settings.manage', 'password.confirm', 'throttle:10,1'])
         ->name('admin.settings.update');
+
+    Route::get('admin/branding', [BrandingController::class, 'edit'])
+        ->middleware('can:system-branding.manage')
+        ->name('admin.branding.edit');
+    Route::put('admin/branding', [BrandingController::class, 'update'])
+        ->middleware(['can:system-branding.manage', 'password.confirm', 'throttle:10,1'])
+        ->name('admin.branding.update');
+    Route::put('admin/branding/reset', [BrandingController::class, 'reset'])
+        ->middleware(['can:system-branding.manage', 'password.confirm', 'throttle:10,1'])
+        ->name('admin.branding.reset');
 
     Route::get('admin/faculty-assignments', [FacultyAssignmentApprovalController::class, 'index'])
         ->middleware('can:users.manage')->name('admin.faculty-assignments.index');

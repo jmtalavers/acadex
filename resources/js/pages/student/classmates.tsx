@@ -33,4 +33,4 @@ export default function Classmates({ classes }: { classes: ClassSection[] }) {
     </>;
 }
 
-Classmates.layout = (page: React.ReactNode) => <DashboardLayout>{page}</DashboardLayout>;
+Classmates.layout = (page: React.ReactNode) => <DashboardLayout breadcrumbs={[{ title: 'Student portal', href: '/dashboard' }, { title: 'My classmates', href: '/student/classmates' }]}>{page}</DashboardLayout>;

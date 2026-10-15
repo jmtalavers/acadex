@@ -260,5 +260,5 @@ export default function FacultyGrades({ classes }: { classes: GradeClass[] }) {
 }
 
 FacultyGrades.layout = (page: React.ReactNode) => (
-    <DashboardLayout>{page}</DashboardLayout>
+    <DashboardLayout breadcrumbs={[{ title: 'Faculty dashboard', href: '/dashboard' }, { title: 'Grading', href: '/faculty/grades' }]}>{page}</DashboardLayout>
 );

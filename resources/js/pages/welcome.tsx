@@ -4,18 +4,18 @@ import { Button } from '@/components/ui/button';
 import { dashboard, login, register } from '@/routes';
 
 export default function Welcome() {
-    const { auth, registrationEnabled } = usePage().props;
+    const { auth, registrationEnabled, branding } = usePage().props;
     return (
         <>
-            <Head title="Your campus, connected" />
+            <Head title={branding.site_name} />
             <div className="min-h-screen bg-background text-foreground">
                 <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-7">
                     <Link
                         href="/"
                         className="flex items-center gap-2 text-xl font-semibold"
                     >
-                        <GraduationCap className="size-8 text-blue-700 dark:text-blue-400" />
-                        Acadex
+                        {branding.logo_url ? <img src={branding.logo_url} alt="" className="size-9 rounded-md object-contain" /> : <GraduationCap className="size-8 text-primary" />}
+                        {branding.site_name}
                     </Link>
                     <Button asChild variant="outline">
                         <Link href={auth.user ? dashboard() : login()}>
@@ -27,28 +27,16 @@ export default function Welcome() {
                 <main className="mx-auto max-w-6xl px-6 py-14 md:py-24">
                     <div className="grid items-center gap-12 md:grid-cols-2">
                         <section>
-                            <p className="mb-5 text-xs font-semibold tracking-[0.2em] text-blue-700 uppercase dark:text-blue-400">
-                                Welcome to Acadex
+                            <p className="mb-5 text-xs font-semibold tracking-[0.2em] text-primary uppercase">
+                                Welcome to {branding.site_name}
                             </p>
-                            <h1 className="text-5xl leading-tight font-semibold tracking-tight md:text-6xl">
-                                Your campus.
-                                <br />
-                                Your journey.
-                                <br />
-                                <span className="text-blue-700 dark:text-blue-400">
-                                    One place.
-                                </span>
-                            </h1>
-                            <p className="mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">
-                                Stay connected to your college life. Find your
-                                subjects, view your grades, and keep up with
-                                what’s happening on campus.
-                            </p>
+                            <h1 className="text-5xl leading-tight font-semibold tracking-tight md:text-6xl">{branding.welcome_heading}</h1>
+                            <p className="mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">{branding.welcome_message}</p>
                             <div className="mt-8 flex flex-wrap gap-3">
                                 <Button
                                     asChild
                                     size="lg"
-                                    className="bg-blue-800 text-white hover:bg-blue-900"
+                                    className="bg-primary text-primary-foreground hover:opacity-90"
                                 >
                                     <Link
                                         href={auth.user ? dashboard() : login()}
@@ -123,7 +111,7 @@ export default function Welcome() {
                     </div>
                 </main>
                 <footer className="mx-auto max-w-6xl border-t px-6 py-6 text-sm text-muted-foreground">
-                    Acadex · College student portal
+                    {branding.site_name} · {branding.footer_text}{branding.support_email && <> · <a className="hover:text-primary" href={`mailto:${branding.support_email}`}>{branding.support_email}</a></>}
                 </footer>
             </div>
         </>

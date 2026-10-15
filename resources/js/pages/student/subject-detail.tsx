@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, MessageCircle, Send } from 'lucide-react';
+import { BookOpen, MessageCircle, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -90,13 +90,6 @@ export default function SubjectDetail({
                 title={`${subject.code ?? 'Subject'} · ${subject.title ?? ''}`}
             />
             <main className="mx-auto w-full max-w-5xl space-y-7 p-5 md:p-8">
-                <Link
-                    href="/student/subjects"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-900"
-                >
-                    <ArrowLeft className="size-4" />
-                    Back to my subjects
-                </Link>
                 <header className="rounded-3xl border border-blue-100 bg-gradient-to-r from-sky-50 via-white to-indigo-50 p-7 md:p-9">
                     <div className="flex items-start gap-4">
                         <div className="rounded-2xl bg-white p-3 text-blue-700 shadow-sm">
@@ -422,5 +415,5 @@ export default function SubjectDetail({
     );
 }
 SubjectDetail.layout = (page: React.ReactNode) => (
-    <DashboardLayout>{page}</DashboardLayout>
+    <DashboardLayout breadcrumbs={[{ title: 'Student portal', href: '/dashboard' }, { title: 'My subjects', href: '/student/subjects' }, { title: 'Subject details', href: '/student/subjects' }]}>{page}</DashboardLayout>
 );

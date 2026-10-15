@@ -49,7 +49,7 @@ export default function Workspace({
     return (
         <>
             <Head title={`${portalNames[portal]} dashboard`} />
-            <DashboardLayout>
+            <DashboardLayout breadcrumbs={[{ title: portalNames[portal] ?? 'Dashboard', href: '/dashboard' }]}>
                 <PageHeader
                     eyebrow={`${portalNames[portal]} / Overview`}
                     title={`Welcome back, ${auth.user.name.split(' ')[0]}.`}

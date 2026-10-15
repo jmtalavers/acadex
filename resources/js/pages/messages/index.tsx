@@ -80,4 +80,4 @@ export default function Messages({ contacts, conversations, selected }: { contac
     </>;
 }
 
-Messages.layout = (page: React.ReactNode) => <DashboardLayout>{page}</DashboardLayout>;
+Messages.layout = (page: React.ReactNode) => <DashboardLayout breadcrumbs={[{ title: 'Dashboard', href: '/dashboard' }, { title: 'Messages', href: '/messages' }]}>{page}</DashboardLayout>;

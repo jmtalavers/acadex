@@ -87,7 +87,7 @@ export default function CampusAnnouncements({ announcements, filters, categories
 
     return <>
         <Head title="Campus announcements" />
-        <DashboardLayout>
+        <DashboardLayout breadcrumbs={[{ title: 'Administration', href: '/admin' }, { title: 'Announcements', href: '/admin/announcements' }]}>
             <PageHeader eyebrow="Administration / Communication" title="Campus announcements" description="Publish and manage notices for every active portal role. Search, filter, and review your scheduled and past announcements." actions={<Button onClick={() => setCreating(true)}><Plus className="mr-2 size-4" />New announcement</Button>} />
             <section className="overflow-hidden rounded-2xl border bg-white shadow-sm">
                 <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3 border-b bg-slate-50/70 p-4 md:p-5">

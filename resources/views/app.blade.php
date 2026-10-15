@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'light') == 'dark'])>
+@php($brand = \App\Models\SchoolSetting::branding())
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'light') == 'dark']) style="--primary: {{ $brand['primary_color'] }}; --ring: {{ $brand['primary_color'] }}; --sidebar-primary: {{ $brand['primary_color'] }}; --accent: {{ $brand['accent_color'] }}; --sidebar-accent: {{ $brand['accent_color'] }}; --brand-accent: {{ $brand['accent_color'] }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,8 +31,7 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="icon" href="{{ $brand['logo_path'] !== null ? route('branding.logo.show') : '/favicon.svg' }}">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @fonts

@@ -63,5 +63,5 @@ export default function Classes({
     );
 }
 Classes.layout = (page: React.ReactNode) => (
-    <DashboardLayout>{page}</DashboardLayout>
+    <DashboardLayout breadcrumbs={[{ title: 'Faculty dashboard', href: '/dashboard' }, { title: 'My classes', href: '/faculty/classes' }]}>{page}</DashboardLayout>
 );

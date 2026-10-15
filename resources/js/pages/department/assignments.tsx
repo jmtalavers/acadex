@@ -179,4 +179,4 @@ export default function DepartmentAssignments({ departments }: { departments: De
     );
 }
 
-DepartmentAssignments.layout = (page: React.ReactNode) => <DashboardLayout>{page}</DashboardLayout>;
+DepartmentAssignments.layout = (page: React.ReactNode) => <DashboardLayout breadcrumbs={[{ title: 'Department dashboard', href: '/dashboard' }, { title: 'Teaching assignments', href: '/department/assignments' }]}>{page}</DashboardLayout>;

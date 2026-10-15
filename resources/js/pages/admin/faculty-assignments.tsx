@@ -47,13 +47,6 @@ export default function FacultyAssignments({
                             New teaching assignments will appear here after
                             department review.
                         </p>
-                        <Button
-                            variant="outline"
-                            className="mt-5"
-                            onClick={() => router.visit('/dashboard')}
-                        >
-                            Back to dashboard
-                        </Button>
                     </div>
                 ) : (
                     requests.map((assignment) => (
@@ -168,5 +161,5 @@ export default function FacultyAssignments({
 }
 
 FacultyAssignments.layout = (page: React.ReactNode) => (
-    <DashboardLayout>{page}</DashboardLayout>
+    <DashboardLayout breadcrumbs={[{ title: 'Administration', href: '/admin' }, { title: 'Faculty assignment approvals', href: '/admin/faculty-assignments' }]}>{page}</DashboardLayout>
 );

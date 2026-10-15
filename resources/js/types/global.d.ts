@@ -10,6 +10,16 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            branding: {
+                site_name: string;
+                logo_url: string | null;
+                primary_color: string;
+                accent_color: string;
+                welcome_heading: string;
+                welcome_message: string;
+                footer_text: string;
+                support_email: string;
+            };
             auth: Auth;
             registrationEnabled: boolean;
             sidebarOpen: boolean;
