@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { MessageCircle, Minus, Plus, Send, X } from "lucide-react";
-import { router, usePage } from "@inertiajs/react";
-import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { MessageCircle, Minus, Plus, Send, X } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
+import { Textarea } from '@/components/ui/textarea';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 type Contact = {
-    kind: "faculty" | "student" | "peer";
+    kind: 'faculty' | 'student' | 'peer';
     offering_id: number | null;
     student_id: number | null;
     recipient_student_id: number | null;
@@ -42,17 +42,21 @@ type ChatData = {
 
 async function requestChat(url: string, options?: RequestInit) {
     const xsrf = document.cookie
-        .split("; ")
-        .find((cookie) => cookie.startsWith("XSRF-TOKEN="))
-        ?.slice("XSRF-TOKEN=".length);
+        .split('; ')
+        .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
+        ?.slice('XSRF-TOKEN='.length);
+    const headers = new Headers({
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+    });
+    if (xsrf) headers.set('X-XSRF-TOKEN', decodeURIComponent(xsrf));
+    new Headers(options?.headers).forEach((value, key) =>
+        headers.set(key, value),
+    );
+
     return fetch(url, {
-        credentials: "same-origin",
-        headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            ...(xsrf ? { "X-XSRF-TOKEN": decodeURIComponent(xsrf) } : {}),
-            ...options?.headers,
-        },
+        credentials: 'same-origin',
+        headers,
         ...options,
     });
 }
@@ -61,9 +65,9 @@ export function FloatingChat() {
     const page = usePage();
     const { auth } = page.props;
     const allowed =
-        auth.permissions.includes("student-portal.view") ||
-        auth.permissions.includes("faculty.view");
-    const onFullInbox = page.url.startsWith("/messages");
+        auth.permissions.includes('student-portal.view') ||
+        auth.permissions.includes('faculty.view');
+    const onFullInbox = page.url.startsWith('/messages');
     const [open, setOpen] = useState(false);
     const [minimized, setMinimized] = useState(false);
     const [data, setData] = useState<ChatData>({
@@ -71,16 +75,16 @@ export function FloatingChat() {
         conversations: [],
         selected: null,
     });
-    const [draft, setDraft] = useState("");
+    const [draft, setDraft] = useState('');
     const [loading, setLoading] = useState(false);
     const [starting, setStarting] = useState(false);
     const messageListRef = useRef<HTMLDivElement>(null);
 
     async function load(conversationId?: number, markRead = false) {
         const params = new URLSearchParams();
-        if (conversationId) params.set("conversation", String(conversationId));
-        if (markRead) params.set("mark_read", "1");
-        const query = params.size ? `?${params}` : "";
+        if (conversationId) params.set('conversation', String(conversationId));
+        if (markRead) params.set('mark_read', '1');
+        const query = params.size ? `?${params}` : '';
         const response = await requestChat(`/messages/widget${query}`);
         if (response.ok) setData((await response.json()) as ChatData);
     }
@@ -104,7 +108,7 @@ export function FloatingChat() {
         if (newestMessageId !== undefined) {
             messageListRef.current?.scrollTo({
                 top: messageListRef.current.scrollHeight,
-                behavior: "smooth",
+                behavior: 'smooth',
             });
         }
     }, [newestMessageId]);
@@ -115,14 +119,14 @@ export function FloatingChat() {
         setLoading(true);
         try {
             const payload =
-                contact.kind === "peer"
+                contact.kind === 'peer'
                     ? { recipient_student_id: contact.recipient_student_id }
                     : {
                           course_offering_id: contact.offering_id,
                           student_id: contact.student_id,
                       };
-            const response = await requestChat("/messages", {
-                method: "POST",
+            const response = await requestChat('/messages', {
+                method: 'POST',
                 body: JSON.stringify(payload),
             });
             if (response.ok) {
@@ -143,12 +147,12 @@ export function FloatingChat() {
         if (!draft.trim() || !data.selected) return;
         const sentBody = draft;
         const conversationId = data.selected.id;
-        setDraft("");
+        setDraft('');
         setLoading(true);
         let sent = false;
         try {
             const response = await requestChat(`/messages/${conversationId}`, {
-                method: "POST",
+                method: 'POST',
                 body: JSON.stringify({ body: sentBody }),
             });
             if (response.ok) {
@@ -170,7 +174,7 @@ export function FloatingChat() {
     const selected = data.selected;
 
     return (
-        <div className="fixed bottom-5 right-5 z-[60] flex flex-col items-end gap-3">
+        <div className="fixed right-5 bottom-5 z-[60] flex flex-col items-end gap-3">
             {open && !minimized && (
                 <section
                     className="flex h-[min(620px,calc(100dvh-7rem))] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-white shadow-2xl"
@@ -209,7 +213,7 @@ export function FloatingChat() {
                                         setStarting(false);
                                         void load(conversation.id, true);
                                     }}
-                                    className={`flex w-40 shrink-0 items-start gap-2 rounded-lg px-2 py-2 text-left text-xs ${selected?.id === conversation.id ? "bg-blue-50 text-blue-800" : "hover:bg-slate-50"}`}
+                                    className={`flex w-40 shrink-0 items-start gap-2 rounded-lg px-2 py-2 text-left text-xs ${selected?.id === conversation.id ? 'bg-blue-50 text-blue-800' : 'hover:bg-slate-50'}`}
                                 >
                                     <Avatar className="mt-0.5 size-8">
                                         <AvatarImage
@@ -223,7 +227,7 @@ export function FloatingChat() {
                                             {conversation.name
                                                 ?.split(/\s+/)
                                                 .map((part) => part[0])
-                                                .join("")
+                                                .join('')
                                                 .slice(0, 2)
                                                 .toUpperCase()}
                                         </AvatarFallback>
@@ -245,7 +249,7 @@ export function FloatingChat() {
                                         </span>
                                         <span className="block truncate text-muted-foreground">
                                             {conversation.last_message ??
-                                                "Conversation started"}
+                                                'Conversation started'}
                                         </span>
                                     </span>
                                 </button>
@@ -277,7 +281,7 @@ export function FloatingChat() {
                                             {selected.name
                                                 ?.split(/\s+/)
                                                 .map((part) => part[0])
-                                                .join("")
+                                                .join('')
                                                 .slice(0, 2)
                                                 .toUpperCase()}
                                         </AvatarFallback>
@@ -287,7 +291,7 @@ export function FloatingChat() {
                                             {selected.name}
                                         </p>
                                         <p className="truncate text-xs text-muted-foreground">
-                                            {selected.course} ·{" "}
+                                            {selected.course} ·{' '}
                                             {selected.section}
                                         </p>
                                     </div>
@@ -299,10 +303,10 @@ export function FloatingChat() {
                                     {selected.messages.map((message) => (
                                         <div
                                             key={message.id}
-                                            className={`flex items-end gap-2 ${message.mine ? "justify-end" : "justify-start"}`}
+                                            className={`flex items-end gap-2 ${message.mine ? 'justify-end' : 'justify-start'}`}
                                         >
                                             <Avatar
-                                                className={`size-7 border ${message.mine ? "order-2" : ""}`}
+                                                className={`size-7 border ${message.mine ? 'order-2' : ''}`}
                                             >
                                                 <AvatarImage
                                                     src={
@@ -320,23 +324,23 @@ export function FloatingChat() {
                                                     )
                                                         ?.split(/\s+/)
                                                         .map((part) => part[0])
-                                                        .join("")
+                                                        .join('')
                                                         .slice(0, 2)
                                                         .toUpperCase()}
                                                 </AvatarFallback>
                                             </Avatar>
                                             <div
-                                                className={`max-w-[78%] rounded-2xl px-3 py-2 ${message.mine ? "bg-blue-600 text-white" : "border bg-white"}`}
+                                                className={`max-w-[78%] rounded-2xl px-3 py-2 ${message.mine ? 'bg-blue-600 text-white' : 'border bg-white'}`}
                                             >
-                                                <p className="whitespace-pre-wrap break-words text-sm">
+                                                <p className="text-sm break-words whitespace-pre-wrap">
                                                     {message.body}
                                                 </p>
                                                 <p
-                                                    className={`mt-1 text-[10px] ${message.mine ? "text-blue-100" : "text-muted-foreground"}`}
+                                                    className={`mt-1 text-[10px] ${message.mine ? 'text-blue-100' : 'text-muted-foreground'}`}
                                                 >
                                                     {message.mine
-                                                        ? "You"
-                                                        : message.sender}{" "}
+                                                        ? 'You'
+                                                        : message.sender}{' '}
                                                     · {message.created_at}
                                                 </p>
                                                 {message.mine &&
@@ -345,8 +349,8 @@ export function FloatingChat() {
                                                             ?.id && (
                                                         <p className="mt-1 text-right text-[10px] font-medium text-blue-100">
                                                             {message.seen
-                                                                ? "Seen"
-                                                                : "Sent"}
+                                                                ? 'Seen'
+                                                                : 'Sent'}
                                                         </p>
                                                     )}
                                             </div>
@@ -384,15 +388,15 @@ export function FloatingChat() {
                             </>
                         ) : (
                             <div className="flex-1 overflow-y-auto p-3">
-                                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                     Start a conversation
                                 </p>
                                 {[
                                     ...data.contacts.filter(
-                                        (contact) => contact.kind === "peer",
+                                        (contact) => contact.kind === 'peer',
                                     ),
                                     ...data.contacts.filter(
-                                        (contact) => contact.kind !== "peer",
+                                        (contact) => contact.kind !== 'peer',
                                     ),
                                 ].map((contact, index) => (
                                     <button
@@ -413,22 +417,22 @@ export function FloatingChat() {
                                                 {contact.name
                                                     ?.split(/\s+/)
                                                     .map((part) => part[0])
-                                                    .join("")
+                                                    .join('')
                                                     .slice(0, 2)
                                                     .toUpperCase()}
                                             </AvatarFallback>
                                         </Avatar>
                                         <span className="min-w-0">
                                             <span className="block truncate text-sm font-medium">
-                                                {contact.name ?? "Student"}
+                                                {contact.name ?? 'Student'}
                                             </span>
                                             <span className="block truncate text-xs text-muted-foreground">
-                                                {contact.kind === "peer"
-                                                    ? "Classmate / student"
-                                                    : contact.kind === "faculty"
-                                                      ? "Faculty"
-                                                      : "Student"}{" "}
-                                                ? {contact.course} ?{" "}
+                                                {contact.kind === 'peer'
+                                                    ? 'Classmate / student'
+                                                    : contact.kind === 'faculty'
+                                                      ? 'Faculty'
+                                                      : 'Student'}{' '}
+                                                ? {contact.course} ?{' '}
                                                 {contact.section}
                                             </span>
                                         </span>
@@ -444,7 +448,7 @@ export function FloatingChat() {
                     </div>
                     <footer className="border-t px-3 py-2 text-right">
                         <button
-                            onClick={() => router.visit("/messages")}
+                            onClick={() => router.visit('/messages')}
                             className="text-xs font-medium text-blue-700 hover:underline"
                         >
                             Open full inbox
@@ -472,8 +476,8 @@ export function FloatingChat() {
                 >
                     <MessageCircle className="size-6" />
                     {unread > 0 && (
-                        <span className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-bold text-white">
-                            {unread > 99 ? "99+" : unread}
+                        <span className="absolute -top-1 -right-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-bold text-white">
+                            {unread > 99 ? '99+' : unread}
                         </span>
                     )}
                 </button>

@@ -25,9 +25,13 @@ export default function Profile({
     status?: string;
 }) {
     const { auth } = usePage<PageProps>().props;
-    const photoForm = useForm<{ profile_photo: File | null }>({ profile_photo: null });
+    const photoForm = useForm<{ profile_photo: File | null }>({
+        profile_photo: null,
+    });
     const [photoPreview, setPhotoPreview] = useState<string>();
-    const canUploadPhoto = auth.permissions.includes('student-portal.view') || auth.permissions.includes('faculty.view');
+    const canUploadPhoto =
+        auth.permissions.includes('student-portal.view') ||
+        auth.permissions.includes('faculty.view');
 
     useEffect(() => {
         if (!photoForm.data.profile_photo) {
@@ -46,20 +50,76 @@ export default function Profile({
             <h1 className="sr-only">Profile settings</h1>
 
             <div className="space-y-6">
-                {canUploadPhoto && <section className="space-y-4 rounded-xl border bg-white p-5">
-                    <Heading variant="small" title="Profile photo" description="Add a photo so your classmates can recognize you." />
-                    <div className="flex flex-wrap items-center gap-4">
-                        <Avatar className="size-16 border">
-                            <AvatarImage src={photoPreview ?? auth.user.avatar} alt={`${auth.user.name}'s profile photo`} />
-                            <AvatarFallback className="bg-blue-100 text-lg font-semibold text-blue-800">{auth.user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <form onSubmit={(event) => { event.preventDefault(); if (photoForm.data.profile_photo) photoForm.post('/settings/profile/photo', { forceFormData: true, preserveScroll: true, onSuccess: () => photoForm.reset() }); }} className="flex flex-wrap items-center gap-3">
-                            <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile photo" onChange={(event) => photoForm.setData('profile_photo', event.target.files?.[0] ?? null)} className="max-w-xs" />
-                            <Button type="submit" disabled={!photoForm.data.profile_photo || photoForm.processing}>{photoForm.processing ? 'Uploading...' : 'Upload photo'}</Button>
-                            {photoForm.errors.profile_photo && <p className="basis-full text-sm text-destructive">{photoForm.errors.profile_photo}</p>}
-                        </form>
-                    </div>
-                </section>}
+                {canUploadPhoto && (
+                    <section className="space-y-4 rounded-xl border bg-white p-5">
+                        <Heading
+                            variant="small"
+                            title="Profile photo"
+                            description="Add a photo so your classmates can recognize you."
+                        />
+                        <div className="flex flex-wrap items-center gap-4">
+                            <Avatar className="size-16 border">
+                                <AvatarImage
+                                    src={photoPreview ?? auth.user.avatar}
+                                    alt={`${auth.user.name}'s profile photo`}
+                                />
+                                <AvatarFallback className="bg-blue-100 text-lg font-semibold text-blue-800">
+                                    {auth.user.name
+                                        .split(/\s+/)
+                                        .slice(0, 2)
+                                        .map((part) => part[0])
+                                        .join('')
+                                        .toUpperCase()}
+                                </AvatarFallback>
+                            </Avatar>
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    if (photoForm.data.profile_photo)
+                                        photoForm.post(
+                                            '/settings/profile/photo',
+                                            {
+                                                forceFormData: true,
+                                                preserveScroll: true,
+                                                onSuccess: () =>
+                                                    photoForm.reset(),
+                                            },
+                                        );
+                                }}
+                                className="flex flex-wrap items-center gap-3"
+                            >
+                                <Input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    aria-label="Choose profile photo"
+                                    onChange={(event) =>
+                                        photoForm.setData(
+                                            'profile_photo',
+                                            event.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                    className="max-w-xs"
+                                />
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        !photoForm.data.profile_photo ||
+                                        photoForm.processing
+                                    }
+                                >
+                                    {photoForm.processing
+                                        ? 'Uploading...'
+                                        : 'Upload photo'}
+                                </Button>
+                                {photoForm.errors.profile_photo && (
+                                    <p className="basis-full text-sm text-destructive">
+                                        {photoForm.errors.profile_photo}
+                                    </p>
+                                )}
+                            </form>
+                        </div>
+                    </section>
+                )}
                 <Heading
                     variant="small"
                     title="Profile"

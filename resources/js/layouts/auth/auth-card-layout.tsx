@@ -28,7 +28,15 @@ export default function AuthCardLayout({
                     className="flex items-center gap-2 self-center font-medium"
                 >
                     <div className="flex h-9 w-9 items-center justify-center">
-                        {branding.logo_url ? <img src={branding.logo_url} alt={branding.site_name} className="size-9 rounded object-contain" /> : <AppLogoIcon className="size-9 fill-current text-black dark:text-white" />}
+                        {branding.logo_url ? (
+                            <img
+                                src={branding.logo_url}
+                                alt={branding.site_name}
+                                className="size-9 rounded object-contain"
+                            />
+                        ) : (
+                            <AppLogoIcon className="size-9 fill-current text-black dark:text-white" />
+                        )}
                     </div>
                 </Link>
 

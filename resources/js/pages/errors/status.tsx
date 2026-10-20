@@ -38,7 +38,13 @@ const messages: Record<number, { title: string; description: string }> = {
             'The service is undergoing maintenance. Please try again later.',
     },
 };
-export default function ErrorStatus({ status, returnUrl }: { status: number; returnUrl?: string }) {
+export default function ErrorStatus({
+    status,
+    returnUrl,
+}: {
+    status: number;
+    returnUrl?: string;
+}) {
     const message = messages[status] ?? messages[500];
     return (
         <>
@@ -56,14 +62,22 @@ export default function ErrorStatus({ status, returnUrl }: { status: number; ret
                         {message.description}
                     </p>
                     <div className="mt-7 flex justify-center gap-3">
-                        {status === 413 ? <Button asChild><Link href={returnUrl ?? '/'}>Return to the form</Link></Button> : <>
+                        {status === 413 ? (
                             <Button asChild>
-                                <Link href="/">Return home</Link>
+                                <Link href={returnUrl ?? '/'}>
+                                    Return to the form
+                                </Link>
                             </Button>
-                            <Button asChild variant="outline">
-                                <Link href="/login">Sign in</Link>
-                            </Button>
-                        </>}
+                        ) : (
+                            <>
+                                <Button asChild>
+                                    <Link href="/">Return home</Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href="/login">Sign in</Link>
+                                </Button>
+                            </>
+                        )}
                     </div>
                 </section>
             </main>

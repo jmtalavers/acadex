@@ -1,6 +1,6 @@
-import { Head, router } from "@inertiajs/react";
-import { BrowserMultiFormatReader } from "@zxing/browser";
-import { BarcodeFormat } from "@zxing/library";
+import { Head, router } from '@inertiajs/react';
+import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BarcodeFormat } from '@zxing/library';
 import {
     Camera,
     CheckCheck,
@@ -8,22 +8,22 @@ import {
     Pencil,
     QrCode,
     Send,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import DashboardLayout from "@/layouts/dashboard-layout";
-import { Textarea } from "@/components/ui/textarea";
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import DashboardLayout from '@/layouts/dashboard-layout';
+import { Textarea } from '@/components/ui/textarea';
 import AnnouncementImageCarousel, {
     type AnnouncementImage,
-} from "@/components/announcement-image-carousel";
+} from '@/components/announcement-image-carousel';
 type Student = {
     id: number;
     student_id: number;
     student_number: string | null;
     name: string | null;
     attendance_eligible: boolean;
-    attendance: "present" | "absent" | "late" | "excused" | null;
+    attendance: 'present' | 'absent' | 'late' | 'excused' | null;
     attendance_note: string | null;
 };
 type Announcement = {
@@ -72,14 +72,14 @@ export default function ClassRoster({
     const [qrError, setQrError] = useState<string | null>(null);
     const [qrCheckedIn, setQrCheckedIn] = useState(0);
     const [scanningStudents, setScanningStudents] = useState(false);
-    const [qrMessage, setQrMessage] = useState("");
+    const [qrMessage, setQrMessage] = useState('');
     const qrVideoRef = useRef<HTMLVideoElement>(null);
     const scannedQrCodes = useRef(new Set<string>());
     const [announcement, setAnnouncement] = useState({
-        post_type: "announcement",
-        title: "",
-        body: "",
-        resource_url: "",
+        post_type: 'announcement',
+        title: '',
+        body: '',
+        resource_url: '',
         images: [] as File[],
     });
     const [editingDraft, setEditingDraft] = useState<{
@@ -120,18 +120,18 @@ export default function ClassRoster({
                 const response = await fetch(
                     `/faculty/classes/${classInfo.id}/attendance/qr`,
                     {
-                        cache: "no-store",
-                        headers: { Accept: "application/json" },
+                        cache: 'no-store',
+                        headers: { Accept: 'application/json' },
                     },
                 );
                 if (response.status === 410) {
-                    setQrError("The 20-minute check-in window has ended.");
-                    router.reload({ only: ["qrSessionOpen", "students"] });
+                    setQrError('The 20-minute check-in window has ended.');
+                    router.reload({ only: ['qrSessionOpen', 'students'] });
 
                     return;
                 }
                 if (!response.ok)
-                    throw new Error("Could not refresh attendance status.");
+                    throw new Error('Could not refresh attendance status.');
                 const data = (await response.json()) as {
                     checked_in_count: number;
                 };
@@ -142,7 +142,7 @@ export default function ClassRoster({
             } catch {
                 if (active) {
                     setQrError(
-                        "Could not refresh the check-in status. Check your connection.",
+                        'Could not refresh the check-in status. Check your connection.',
                     );
                 }
             }
@@ -179,23 +179,23 @@ export default function ClassRoster({
                             return;
                         scannedQrCodes.current.add(code);
                         setQrError(null);
-                        setQrMessage("Saving student attendance...");
+                        setQrMessage('Saving student attendance...');
                         router.post(
-                            "/faculty/classes/" +
+                            '/faculty/classes/' +
                                 classInfo.id +
-                                "/attendance/qr-checkins",
+                                '/attendance/qr-checkins',
                             { qr_code: code },
                             {
                                 preserveScroll: true,
                                 onSuccess: () =>
                                     setQrMessage(
-                                        "Student attendance recorded.",
+                                        'Student attendance recorded.',
                                     ),
                                 onError: (errors) => {
                                     setQrError(
                                         errors.qr_code ??
                                             Object.values(errors)[0] ??
-                                            "Could not record attendance.",
+                                            'Could not record attendance.',
                                     );
                                     scannedQrCodes.current.delete(code);
                                 },
@@ -209,7 +209,7 @@ export default function ClassRoster({
                 setQrError(
                     error instanceof Error
                         ? error.message
-                        : "Allow camera access to scan student QR codes.",
+                        : 'Allow camera access to scan student QR codes.',
                 );
                 setScanningStudents(false);
             }
@@ -337,10 +337,10 @@ export default function ClassRoster({
                                             forceFormData: true,
                                             onSuccess: () =>
                                                 setAnnouncement({
-                                                    post_type: "announcement",
-                                                    title: "",
-                                                    body: "",
-                                                    resource_url: "",
+                                                    post_type: 'announcement',
+                                                    title: '',
+                                                    body: '',
+                                                    resource_url: '',
                                                     images: [],
                                                 }),
                                         },
@@ -411,7 +411,7 @@ export default function ClassRoster({
                                                     )
                                                     .map((student) => [
                                                         student.id,
-                                                        "present",
+                                                        'present',
                                                     ]),
                                             ),
                                         )
@@ -446,7 +446,7 @@ export default function ClassRoster({
                                                     className="mt-2"
                                                     onClick={() =>
                                                         router.post(
-                                                            "/messages",
+                                                            '/messages',
                                                             {
                                                                 course_offering_id:
                                                                     classInfo.id,
@@ -468,7 +468,7 @@ export default function ClassRoster({
                                                     value={
                                                         attendance[
                                                             student.id
-                                                        ] ?? ""
+                                                        ] ?? ''
                                                     }
                                                     onChange={(event) =>
                                                         setAttendance(
@@ -579,21 +579,21 @@ export default function ClassRoster({
                                     <Button
                                         variant={
                                             scanningStudents
-                                                ? "outline"
-                                                : "default"
+                                                ? 'outline'
+                                                : 'default'
                                         }
                                         onClick={() => {
                                             setQrError(null);
-                                            setQrMessage("");
+                                            setQrMessage('');
                                             setScanningStudents(
                                                 (value) => !value,
                                             );
                                         }}
                                     >
-                                        <Camera className="mr-2 size-4" />{" "}
+                                        <Camera className="mr-2 size-4" />{' '}
                                         {scanningStudents
-                                            ? "Stop scanning"
-                                            : "Scan student QR"}
+                                            ? 'Stop scanning'
+                                            : 'Scan student QR'}
                                     </Button>
                                 </div>
                                 {scanningStudents && (
@@ -619,7 +619,7 @@ export default function ClassRoster({
                                 )}
                                 <div className="mt-3 text-sm">
                                     <p>
-                                        Checked in: {qrCheckedIn} /{" "}
+                                        Checked in: {qrCheckedIn} /{' '}
                                         {
                                             students.filter(
                                                 (student) =>
@@ -668,17 +668,17 @@ export default function ClassRoster({
                                 >
                                     <div>
                                         <p className="font-medium">
-                                            {request.student}{" "}
+                                            {request.student}{' '}
                                             <span className="font-normal text-muted-foreground">
                                                 ({request.student_number})
                                             </span>
                                         </p>
                                         <p className="mt-1 text-sm text-muted-foreground">
-                                            {request.date} · Current:{" "}
+                                            {request.date} · Current:{' '}
                                             <span className="font-medium capitalize">
                                                 {request.current_status}
-                                            </span>{" "}
-                                            · Requested:{" "}
+                                            </span>{' '}
+                                            · Requested:{' '}
                                             <span className="font-medium capitalize">
                                                 {request.requested_status}
                                             </span>
@@ -694,7 +694,7 @@ export default function ClassRoster({
                                             onClick={() =>
                                                 router.patch(
                                                     `/faculty/classes/${classInfo.id}/attendance-corrections/${request.id}`,
-                                                    { decision: "rejected" },
+                                                    { decision: 'rejected' },
                                                     { preserveScroll: true },
                                                 )
                                             }
@@ -706,7 +706,7 @@ export default function ClassRoster({
                                             onClick={() =>
                                                 router.patch(
                                                     `/faculty/classes/${classInfo.id}/attendance-corrections/${request.id}`,
-                                                    { decision: "approved" },
+                                                    { decision: 'approved' },
                                                     { preserveScroll: true },
                                                 )
                                             }
@@ -767,7 +767,7 @@ export default function ClassRoster({
                                                             body: post.body,
                                                             resource_url:
                                                                 post.resource_url ??
-                                                                "",
+                                                                '',
                                                             images: [],
                                                         })
                                                     }
@@ -864,7 +864,7 @@ export default function ClassRoster({
                                                             `/faculty/classes/${classInfo.id}/announcements/${post.id}`,
                                                             {
                                                                 ...editingDraft,
-                                                                _method: "put",
+                                                                _method: 'put',
                                                             },
                                                             {
                                                                 preserveScroll: true,
@@ -910,7 +910,7 @@ export default function ClassRoster({
                                             ❤️ {post.reaction_counts.heart ?? 0}
                                         </span>
                                         <span>
-                                            🎉{" "}
+                                            🎉{' '}
                                             {post.reaction_counts.celebrate ??
                                                 0}
                                         </span>
@@ -928,7 +928,7 @@ export default function ClassRoster({
                                             {post.comments.map((comment) => (
                                                 <div
                                                     key={comment.id}
-                                                    className={`rounded-xl border bg-white p-4 ${comment.parent_id ? "ml-6 border-blue-100 bg-blue-50/40" : ""}`}
+                                                    className={`rounded-xl border bg-white p-4 ${comment.parent_id ? 'ml-6 border-blue-100 bg-blue-50/40' : ''}`}
                                                 >
                                                     <div className="flex justify-between gap-3">
                                                         <span className="text-sm font-semibold">
@@ -961,7 +961,7 @@ export default function ClassRoster({
                                                                         replyDrafts[
                                                                             comment
                                                                                 .id
-                                                                        ] ?? ""
+                                                                        ] ?? ''
                                                                     }
                                                                     onChange={(
                                                                         event,
@@ -1008,7 +1008,7 @@ export default function ClassRoster({
                                                                                             ) => ({
                                                                                                 ...current,
                                                                                                 [comment.id]:
-                                                                                                    "",
+                                                                                                    '',
                                                                                             }),
                                                                                         ),
                                                                             },
@@ -1043,9 +1043,9 @@ export default function ClassRoster({
 ClassRoster.layout = (page: React.ReactNode) => (
     <DashboardLayout
         breadcrumbs={[
-            { title: "Faculty dashboard", href: "/dashboard" },
-            { title: "My classes", href: "/faculty/classes" },
-            { title: "Class roster", href: "/faculty/classes" },
+            { title: 'Faculty dashboard', href: '/dashboard' },
+            { title: 'My classes', href: '/faculty/classes' },
+            { title: 'Class roster', href: '/faculty/classes' },
         ]}
     >
         {page}

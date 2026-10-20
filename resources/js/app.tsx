@@ -8,8 +8,10 @@ import SettingsLayout from '@/layouts/settings/layout';
 
 void createInertiaApp({
     title: (title, page) => {
-        const branding = (page.props as { branding?: { site_name?: string } }).branding;
-        const appName = branding?.site_name || import.meta.env.VITE_APP_NAME || 'Acadex';
+        const branding = (page.props as { branding?: { site_name?: string } })
+            .branding;
+        const appName =
+            branding?.site_name || import.meta.env.VITE_APP_NAME || 'Acadex';
 
         return title && title !== appName ? `${title} · ${appName}` : appName;
     },

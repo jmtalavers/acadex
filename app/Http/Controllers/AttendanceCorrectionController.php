@@ -48,6 +48,7 @@ class AttendanceCorrectionController extends Controller
             'activity' => 'attendance',
         ]));
         AuditLog::record($request->user(), 'student.attendance_correction_requested', 'attendance_correction_request', 'Student requested an attendance correction.', ['request_id' => $correction->id, 'attendance_record_id' => $record->id, 'requested_status' => $correction->requested_status]);
+
         return back()->with('success', 'Correction request sent to your faculty.');
     }
 

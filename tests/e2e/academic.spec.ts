@@ -64,6 +64,10 @@ test('student portal shows the linked academic record and sample classes', async
     ).toBeVisible();
     await page.goto('/student/courses');
     await expect(page).toHaveURL(/\/student\/subjects$/);
-    await expect(page.getByRole('heading', { name: 'Enrolled subjects' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Register for classes' })).toHaveCount(0);
+    await expect(
+        page.getByRole('heading', { name: 'Enrolled subjects' }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole('link', { name: 'Register for classes' }),
+    ).toHaveCount(0);
 });

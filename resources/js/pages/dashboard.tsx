@@ -14,7 +14,9 @@ import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import AnnouncementImageCarousel, { type AnnouncementImage } from '@/components/announcement-image-carousel';
+import AnnouncementImageCarousel, {
+    type AnnouncementImage,
+} from '@/components/announcement-image-carousel';
 
 type Enrollment = {
     id: number;
@@ -115,9 +117,12 @@ export default function Dashboard({
         : undefined;
 
     useEffect(() => {
-        if (!overview || carouselPaused || announcements.data.length < 2) return;
+        if (!overview || carouselPaused || announcements.data.length < 2)
+            return;
         const timer = window.setTimeout(() => {
-            setFeaturedIndex((index) => (index + 1) % announcements.data.length);
+            setFeaturedIndex(
+                (index) => (index + 1) % announcements.data.length,
+            );
         }, 7000);
 
         return () => window.clearTimeout(timer);
@@ -149,36 +154,164 @@ export default function Dashboard({
                     </Badge>
                 </header>
                 {overview && (
-                    <section aria-label="Acadex announcements carousel" aria-roledescription="carousel" className="overflow-hidden rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-5 shadow-md md:p-7">
-                        {featuredAnnouncement ? <>
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div className="flex items-center gap-3">
-                                    <span className="flex size-11 items-center justify-center rounded-xl bg-amber-100 text-amber-800"><Megaphone className="size-5" /></span>
-                                    <div>
-                                        <p className="text-xs font-bold tracking-wider text-amber-800 uppercase">Acadex announcements</p>
-                                        <Badge variant="outline" className="mt-1 border-amber-300 bg-white">{featuredAnnouncement.category}</Badge>
+                    <section
+                        aria-label="Acadex announcements carousel"
+                        aria-roledescription="carousel"
+                        className="overflow-hidden rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-5 shadow-md md:p-7"
+                    >
+                        {featuredAnnouncement ? (
+                            <>
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="flex items-center gap-3">
+                                        <span className="flex size-11 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                                            <Megaphone className="size-5" />
+                                        </span>
+                                        <div>
+                                            <p className="text-xs font-bold tracking-wider text-amber-800 uppercase">
+                                                Acadex announcements
+                                            </p>
+                                            <Badge
+                                                variant="outline"
+                                                className="mt-1 border-amber-300 bg-white"
+                                            >
+                                                {featuredAnnouncement.category}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <time className="text-sm text-muted-foreground">
+                                            {featuredAnnouncement.published_at}
+                                        </time>
+                                        {announcements.data.length > 1 && (
+                                            <div className="ml-2 flex gap-1">
+                                                <Button
+                                                    type="button"
+                                                    size="icon"
+                                                    variant="outline"
+                                                    aria-label={
+                                                        carouselPaused
+                                                            ? 'Resume automatic announcements'
+                                                            : 'Pause automatic announcements'
+                                                    }
+                                                    aria-pressed={
+                                                        carouselPaused
+                                                    }
+                                                    onClick={() =>
+                                                        setCarouselPaused(
+                                                            (paused) => !paused,
+                                                        )
+                                                    }
+                                                >
+                                                    {carouselPaused ? (
+                                                        <Play className="size-4" />
+                                                    ) : (
+                                                        <Pause className="size-4" />
+                                                    )}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="icon"
+                                                    variant="outline"
+                                                    aria-label="Previous announcement"
+                                                    onClick={() =>
+                                                        setFeaturedIndex(
+                                                            (index) =>
+                                                                (index -
+                                                                    1 +
+                                                                    announcements
+                                                                        .data
+                                                                        .length) %
+                                                                announcements
+                                                                    .data
+                                                                    .length,
+                                                        )
+                                                    }
+                                                >
+                                                    <ChevronLeft className="size-4" />
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="icon"
+                                                    variant="outline"
+                                                    aria-label="Next announcement"
+                                                    onClick={() =>
+                                                        setFeaturedIndex(
+                                                            (index) =>
+                                                                (index + 1) %
+                                                                announcements
+                                                                    .data
+                                                                    .length,
+                                                        )
+                                                    }
+                                                >
+                                                    <ChevronRight className="size-4" />
+                                                </Button>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <time className="text-sm text-muted-foreground">{featuredAnnouncement.published_at}</time>
-                                    {announcements.data.length > 1 && <div className="ml-2 flex gap-1">
-                                        <Button type="button" size="icon" variant="outline" aria-label={carouselPaused ? 'Resume automatic announcements' : 'Pause automatic announcements'} aria-pressed={carouselPaused} onClick={() => setCarouselPaused((paused) => !paused)}>{carouselPaused ? <Play className="size-4" /> : <Pause className="size-4" />}</Button>
-                                        <Button type="button" size="icon" variant="outline" aria-label="Previous announcement" onClick={() => setFeaturedIndex((index) => (index - 1 + announcements.data.length) % announcements.data.length)}><ChevronLeft className="size-4" /></Button>
-                                        <Button type="button" size="icon" variant="outline" aria-label="Next announcement" onClick={() => setFeaturedIndex((index) => (index + 1) % announcements.data.length)}><ChevronRight className="size-4" /></Button>
-                                    </div>}
+                                <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
+                                    {featuredAnnouncement.title}
+                                </h2>
+                                <p className="mt-3 max-w-4xl leading-7 whitespace-pre-wrap text-slate-700">
+                                    {featuredAnnouncement.body}
+                                </p>
+                                <AnnouncementImageCarousel
+                                    images={featuredAnnouncement.images}
+                                />
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                                    {announcements.data.length > 1 && (
+                                        <div
+                                            className="flex items-center gap-1.5"
+                                            aria-label="Choose an announcement"
+                                        >
+                                            {announcements.data.map(
+                                                (item, index) => (
+                                                    <button
+                                                        key={item.id}
+                                                        type="button"
+                                                        aria-label={`Show announcement ${index + 1}: ${item.title}`}
+                                                        aria-current={
+                                                            featuredIndex ===
+                                                            index
+                                                        }
+                                                        onClick={() =>
+                                                            setFeaturedIndex(
+                                                                index,
+                                                            )
+                                                        }
+                                                        className={`size-2.5 rounded-full ${featuredIndex === index ? 'bg-amber-700' : 'bg-amber-300'}`}
+                                                    />
+                                                ),
+                                            )}
+                                            <span className="ml-2 text-xs text-muted-foreground">
+                                                {(featuredIndex %
+                                                    announcements.data.length) +
+                                                    1}{' '}
+                                                of {announcements.data.length}
+                                            </span>
+                                        </div>
+                                    )}
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="border-amber-300 bg-white"
+                                    >
+                                        <Link href="/student/announcements">
+                                            View all announcements{' '}
+                                            <ArrowUpRight className="size-4" />
+                                        </Link>
+                                    </Button>
                                 </div>
+                            </>
+                        ) : (
+                            <div className="flex items-center gap-3 text-slate-700">
+                                <Megaphone className="size-5 text-amber-700" />
+                                <p className="font-medium">
+                                    No current Acadex announcements.
+                                </p>
                             </div>
-                            <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">{featuredAnnouncement.title}</h2>
-                            <p className="mt-3 max-w-4xl whitespace-pre-wrap leading-7 text-slate-700">{featuredAnnouncement.body}</p>
-                            <AnnouncementImageCarousel images={featuredAnnouncement.images} />
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                                {announcements.data.length > 1 && <div className="flex items-center gap-1.5" aria-label="Choose an announcement">
-                                    {announcements.data.map((item, index) => <button key={item.id} type="button" aria-label={`Show announcement ${index + 1}: ${item.title}`} aria-current={featuredIndex === index} onClick={() => setFeaturedIndex(index)} className={`size-2.5 rounded-full ${featuredIndex === index ? 'bg-amber-700' : 'bg-amber-300'}`} />)}
-                                    <span className="ml-2 text-xs text-muted-foreground">{(featuredIndex % announcements.data.length) + 1} of {announcements.data.length}</span>
-                                </div>}
-                                <Button asChild variant="outline" className="border-amber-300 bg-white"><Link href="/student/announcements">View all announcements <ArrowUpRight className="size-4" /></Link></Button>
-                            </div>
-                        </> : <div className="flex items-center gap-3 text-slate-700"><Megaphone className="size-5 text-amber-700" /><p className="font-medium">No current Acadex announcements.</p></div>}
+                        )}
                     </section>
                 )}
                 {!student && (
@@ -573,7 +706,9 @@ export default function Dashboard({
                                         <p className="mt-2 text-sm whitespace-pre-wrap text-muted-foreground">
                                             {item.body}
                                         </p>
-                                        <AnnouncementImageCarousel images={item.images} />
+                                        <AnnouncementImageCarousel
+                                            images={item.images}
+                                        />
                                     </article>
                                 ))}
                             </div>

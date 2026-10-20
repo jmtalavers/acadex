@@ -118,105 +118,148 @@ function Editor({
                     className="grid gap-4 sm:grid-cols-2"
                 >
                     {fields.map((field) => {
-                        const courseOption = fields.find((item) => item.key === 'course_id')?.options?.find((option) => option.value === form.data.course_id);
+                        const courseOption = fields
+                            .find((item) => item.key === 'course_id')
+                            ?.options?.find(
+                                (option) =>
+                                    option.value === form.data.course_id,
+                            );
                         const programYears = courseOption?.program_years;
-                        const sectionOptions = field.key === 'section' && form.data.course_id
-                            ? field.options?.filter((option) => option.program_id === null || !option.program_id || programYears?.some((pair) => pair.program_id === option.program_id && pair.year_level === option.year_level))
-                            : field.options;
+                        const sectionOptions =
+                            field.key === 'section' && form.data.course_id
+                                ? field.options?.filter(
+                                      (option) =>
+                                          option.program_id === null ||
+                                          !option.program_id ||
+                                          programYears?.some(
+                                              (pair) =>
+                                                  pair.program_id ===
+                                                      option.program_id &&
+                                                  pair.year_level ===
+                                                      option.year_level,
+                                          ),
+                                  )
+                                : field.options;
 
                         return (
-                        <div
-                            key={field.key}
-                            className={`space-y-2 ${field.type === 'textarea' ? 'sm:col-span-2' : ''}`}
-                        >
-                            <Label htmlFor={`field-${field.key}`}>
-                                {field.label}
-                                {field.required && (
-                                    <span aria-hidden="true"> *</span>
-                                )}
-                            </Label>
-                            {field.type === 'select' ||
-                            field.type === 'section' ||
-                            field.type === 'relation' ? (
-                                <select
-                                    id={`field-${field.key}`}
-                                    required={field.required}
-                                    disabled={field.key === 'section' && !form.data.course_id}
-                                    value={form.data[field.key] ?? ''}
-                                    onChange={(event) => {
-                                        if (field.key === 'course_id') {
-                                            form.setData((data) => ({ ...data, course_id: event.target.value, section: '' }));
-                                        } else {
-                                            form.setData(field.key, event.target.value);
+                            <div
+                                key={field.key}
+                                className={`space-y-2 ${field.type === 'textarea' ? 'sm:col-span-2' : ''}`}
+                            >
+                                <Label htmlFor={`field-${field.key}`}>
+                                    {field.label}
+                                    {field.required && (
+                                        <span aria-hidden="true"> *</span>
+                                    )}
+                                </Label>
+                                {field.type === 'select' ||
+                                field.type === 'section' ||
+                                field.type === 'relation' ? (
+                                    <select
+                                        id={`field-${field.key}`}
+                                        required={field.required}
+                                        disabled={
+                                            field.key === 'section' &&
+                                            !form.data.course_id
                                         }
-                                    }}
-                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                    <option value="">
-                                        Choose {field.label.toLowerCase()}
-                                    </option>
-                                    {sectionOptions?.map((option) => (
-                                        <option
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
+                                        value={form.data[field.key] ?? ''}
+                                        onChange={(event) => {
+                                            if (field.key === 'course_id') {
+                                                form.setData((data) => ({
+                                                    ...data,
+                                                    course_id:
+                                                        event.target.value,
+                                                    section: '',
+                                                }));
+                                            } else {
+                                                form.setData(
+                                                    field.key,
+                                                    event.target.value,
+                                                );
+                                            }
+                                        }}
+                                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                        <option value="">
+                                            Choose {field.label.toLowerCase()}
                                         </option>
-                                    ))}
-                                </select>
-                            ) : field.type === 'textarea' ? (
-                                <textarea
-                                    id={`field-${field.key}`}
-                                    required={field.required}
-                                    value={form.data[field.key] ?? ''}
-                                    onChange={(event) =>
-                                        form.setData(field.key, event.target.value)
-                                    }
-                                    rows={3}
-                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring"
-                                />
-                            ) : (
-                                <Input
-                                    id={`field-${field.key}`}
-                                    required={field.required}
-                                    type={field.type}
-                                    min={
-                                        field.type === 'number'
-                                            ? '0'
-                                            : undefined
-                                    }
-                                    step={
-                                        field.type === 'number'
-                                            ? field.key.includes('units') ||
-                                              field.key.includes('hours')
-                                                ? '0.1'
-                                                : '1'
-                                            : undefined
-                                    }
-                                    value={form.data[field.key] ?? ''}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            field.key,
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            )}
-                            {field.type === 'section' && !field.options?.length && (
-                                <p className="text-xs text-amber-700">Add a section in Academic Setup → Sections first.</p>
-                            )}
-                            {field.type === 'section' && field.options?.length && form.data.course_id && !sectionOptions?.length && (
-                                <p className="text-xs text-amber-700">No matching section. Add this subject to a published curriculum and create a section for its program and year level.</p>
-                            )}
-                            {form.errors[field.key] && (
-                                <p
-                                    role="alert"
-                                    className="text-sm text-destructive"
-                                >
-                                    {form.errors[field.key]}
-                                </p>
-                            )}
-                        </div>
+                                        {sectionOptions?.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : field.type === 'textarea' ? (
+                                    <textarea
+                                        id={`field-${field.key}`}
+                                        required={field.required}
+                                        value={form.data[field.key] ?? ''}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                field.key,
+                                                event.target.value,
+                                            )
+                                        }
+                                        rows={3}
+                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                                    />
+                                ) : (
+                                    <Input
+                                        id={`field-${field.key}`}
+                                        required={field.required}
+                                        type={field.type}
+                                        min={
+                                            field.type === 'number'
+                                                ? '0'
+                                                : undefined
+                                        }
+                                        step={
+                                            field.type === 'number'
+                                                ? field.key.includes('units') ||
+                                                  field.key.includes('hours')
+                                                    ? '0.1'
+                                                    : '1'
+                                                : undefined
+                                        }
+                                        value={form.data[field.key] ?? ''}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                field.key,
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                )}
+                                {field.type === 'section' &&
+                                    !field.options?.length && (
+                                        <p className="text-xs text-amber-700">
+                                            Add a section in Academic Setup →
+                                            Sections first.
+                                        </p>
+                                    )}
+                                {field.type === 'section' &&
+                                    field.options?.length &&
+                                    form.data.course_id &&
+                                    !sectionOptions?.length && (
+                                        <p className="text-xs text-amber-700">
+                                            No matching section. Add this
+                                            subject to a published curriculum
+                                            and create a section for its program
+                                            and year level.
+                                        </p>
+                                    )}
+                                {form.errors[field.key] && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {form.errors[field.key]}
+                                    </p>
+                                )}
+                            </div>
                         );
                     })}
                     {form.errors.record && (
@@ -255,7 +298,10 @@ export default function AcademicResource({
         undefined,
     );
     const [deleting, setDeleting] = useState<RecordRow | null>(null);
-    const migration = useForm<{ file: File | null; default_password: string }>({ file: null, default_password: '' });
+    const migration = useForm<{ file: File | null; default_password: string }>({
+        file: null,
+        default_password: '',
+    });
     const statusOptions = [
         { value: '', label: 'All statuses' },
         ...[
@@ -291,22 +337,124 @@ export default function AcademicResource({
                     description={`Search, organize, and maintain ${title.toLowerCase()} for your institution.`}
                     actions={
                         <div className="flex flex-wrap gap-2">
-                            {resource === 'students' && <>
-                                <Button variant="outline" asChild><a href="/admin/academic/students/template"><Download className="mr-2 size-4" />Download template</a></Button>
-                                <Button variant="outline" asChild><a href="/admin/academic/students/export"><Download className="mr-2 size-4" />Export students</a></Button>
-                            </>}
-                            <Button onClick={() => setEditing(null)}><Plus className="mr-2 size-4" />Add record</Button>
+                            {resource === 'students' && (
+                                <>
+                                    <Button variant="outline" asChild>
+                                        <a href="/admin/academic/students/template">
+                                            <Download className="mr-2 size-4" />
+                                            Download template
+                                        </a>
+                                    </Button>
+                                    <Button variant="outline" asChild>
+                                        <a href="/admin/academic/students/export">
+                                            <Download className="mr-2 size-4" />
+                                            Export students
+                                        </a>
+                                    </Button>
+                                </>
+                            )}
+                            <Button onClick={() => setEditing(null)}>
+                                <Plus className="mr-2 size-4" />
+                                Add record
+                            </Button>
                         </div>
                     }
                 />
-                {resource === 'students' && <section className="mb-5 rounded-2xl border bg-card p-5 shadow-sm">
-                    <div className="mb-4"><h2 className="font-semibold">Migrate students or assign sections from Excel</h2><p className="mt-1 text-sm text-muted-foreground">For new students, fill out the account details and temporary password. For existing students, use the same student number and email, add a Section, and leave the password blank; their account will not be changed.</p></div>
-                    <form onSubmit={(event) => { event.preventDefault(); migration.post('/admin/academic/students/import', { forceFormData: true, preserveScroll: true, onSuccess: () => migration.reset() }); }} className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
-                        <div className="grid gap-2"><Label htmlFor="student-file">Student workbook (.xlsx)</Label><Input id="student-file" type="file" accept=".xlsx" onChange={(event) => migration.setData('file', event.target.files?.[0] ?? null)} required />{migration.errors.file && <p role="alert" className="text-sm text-destructive">{migration.errors.file}</p>}</div>
-                        <div className="grid gap-2"><Label htmlFor="student-default-password">Temporary password (new accounts only)</Label><Input id="student-default-password" type="password" autoComplete="new-password" value={migration.data.default_password} onChange={(event) => migration.setData('default_password', event.target.value)} />{migration.errors.default_password && <p role="alert" className="text-sm text-destructive">{migration.errors.default_password}</p>}<p className="text-xs text-muted-foreground">If creating accounts: 12+ characters with uppercase, lowercase, number and symbol.</p></div>
-                        <Button disabled={migration.processing || !migration.data.file}><Upload className="mr-2 size-4" />{migration.processing ? 'Importing…' : 'Import students'}</Button>
-                    </form>
-                </section>}
+                {resource === 'students' && (
+                    <section className="mb-5 rounded-2xl border bg-card p-5 shadow-sm">
+                        <div className="mb-4">
+                            <h2 className="font-semibold">
+                                Migrate students or assign sections from Excel
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                For new students, fill out the account details
+                                and temporary password. For existing students,
+                                use the same student number and email, add a
+                                Section, and leave the password blank; their
+                                account will not be changed.
+                            </p>
+                        </div>
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                migration.post(
+                                    '/admin/academic/students/import',
+                                    {
+                                        forceFormData: true,
+                                        preserveScroll: true,
+                                        onSuccess: () => migration.reset(),
+                                    },
+                                );
+                            }}
+                            className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end"
+                        >
+                            <div className="grid gap-2">
+                                <Label htmlFor="student-file">
+                                    Student workbook (.xlsx)
+                                </Label>
+                                <Input
+                                    id="student-file"
+                                    type="file"
+                                    accept=".xlsx"
+                                    onChange={(event) =>
+                                        migration.setData(
+                                            'file',
+                                            event.target.files?.[0] ?? null,
+                                        )
+                                    }
+                                    required
+                                />
+                                {migration.errors.file && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {migration.errors.file}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="student-default-password">
+                                    Temporary password (new accounts only)
+                                </Label>
+                                <Input
+                                    id="student-default-password"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    value={migration.data.default_password}
+                                    onChange={(event) =>
+                                        migration.setData(
+                                            'default_password',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                {migration.errors.default_password && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {migration.errors.default_password}
+                                    </p>
+                                )}
+                                <p className="text-xs text-muted-foreground">
+                                    If creating accounts: 12+ characters with
+                                    uppercase, lowercase, number and symbol.
+                                </p>
+                            </div>
+                            <Button
+                                disabled={
+                                    migration.processing || !migration.data.file
+                                }
+                            >
+                                <Upload className="mr-2 size-4" />
+                                {migration.processing
+                                    ? 'Importing…'
+                                    : 'Import students'}
+                            </Button>
+                        </form>
+                    </section>
+                )}
                 {(resource === 'courses' ||
                     resource === 'course-offerings') && (
                     <aside className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">
@@ -419,9 +567,18 @@ export default function AcademicResource({
                                                     >
                                                         Edit
                                                     </Button>
-                                                    {resource === 'students' && (
-                                                        <Button size="sm" variant="outline" asChild>
-                                                            <Link href={`/admin/academic/students/${row.id}/sections`}>Assign section</Link>
+                                                    {resource ===
+                                                        'students' && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            asChild
+                                                        >
+                                                            <Link
+                                                                href={`/admin/academic/students/${row.id}/sections`}
+                                                            >
+                                                                Assign section
+                                                            </Link>
                                                         </Button>
                                                     )}
                                                     <Button

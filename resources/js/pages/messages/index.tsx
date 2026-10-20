@@ -1,14 +1,14 @@
-import { Head, router } from "@inertiajs/react";
-import { MessageCircle, Send } from "lucide-react";
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { usePage } from "@inertiajs/react";
-import DashboardLayout from "@/layouts/dashboard-layout";
+import { Head, router } from '@inertiajs/react';
+import { MessageCircle, Send } from 'lucide-react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { usePage } from '@inertiajs/react';
+import DashboardLayout from '@/layouts/dashboard-layout';
 
 type Contact = {
-    kind: "faculty" | "student" | "peer";
+    kind: 'faculty' | 'student' | 'peer';
     offering_id: number | null;
     student_id: number | null;
     recipient_student_id: number | null;
@@ -47,17 +47,17 @@ export default function Messages({
     conversations: Conversation[];
     selected: (Conversation & { messages: Message[] }) | null;
 }) {
-    const [body, setBody] = useState("");
+    const [body, setBody] = useState('');
     const messageListRef = useRef<HTMLDivElement>(null);
     const { auth } = usePage().props;
     const contactGroups = [
         {
-            label: "Classmates and students",
-            contacts: contacts.filter((contact) => contact.kind === "peer"),
+            label: 'Classmates and students',
+            contacts: contacts.filter((contact) => contact.kind === 'peer'),
         },
         {
-            label: "Faculty and class contacts",
-            contacts: contacts.filter((contact) => contact.kind !== "peer"),
+            label: 'Faculty and class contacts',
+            contacts: contacts.filter((contact) => contact.kind !== 'peer'),
         },
     ].filter((group) => group.contacts.length > 0);
 
@@ -66,7 +66,7 @@ export default function Messages({
         const timer = window.setInterval(() => {
             if (!document.hidden)
                 router.reload({
-                    only: ["conversations", "selected"],
+                    only: ['conversations', 'selected'],
                     preserveUrl: true,
                 });
         }, 3000);
@@ -78,7 +78,7 @@ export default function Messages({
         if (newestMessageId !== undefined) {
             messageListRef.current?.scrollTo({
                 top: messageListRef.current.scrollHeight,
-                behavior: "smooth",
+                behavior: 'smooth',
             });
         }
     }, [newestMessageId]);
@@ -87,7 +87,7 @@ export default function Messages({
         event.preventDefault();
         if (!selected || !body.trim()) return;
         const sentBody = body;
-        setBody("");
+        setBody('');
         router.post(
             `/messages/${selected.id}`,
             { body: sentBody },
@@ -103,7 +103,7 @@ export default function Messages({
             <Head title="Messages" />
             <main className="mx-auto max-w-7xl space-y-6 p-5 md:p-8">
                 <header>
-                    <p className="text-sm font-semibold uppercase tracking-wide text-blue-700">
+                    <p className="text-sm font-semibold tracking-wide text-blue-700 uppercase">
                         Private messages
                     </p>
                     <h1 className="mt-2 text-3xl font-semibold">Messages</h1>
@@ -123,7 +123,7 @@ export default function Messages({
                                     key={item.id}
                                     onClick={() =>
                                         router.get(
-                                            "/messages",
+                                            '/messages',
                                             { conversation: item.id },
                                             {
                                                 preserveState: true,
@@ -131,7 +131,7 @@ export default function Messages({
                                             },
                                         )
                                     }
-                                    className={`flex w-full items-center gap-3 border-b p-4 text-left hover:bg-blue-50 ${selected?.id === item.id ? "bg-blue-50" : ""}`}
+                                    className={`flex w-full items-center gap-3 border-b p-4 text-left hover:bg-blue-50 ${selected?.id === item.id ? 'bg-blue-50' : ''}`}
                                 >
                                     <Avatar className="size-11 border">
                                         <AvatarImage
@@ -142,7 +142,7 @@ export default function Messages({
                                             {item.name
                                                 ?.split(/\s+/)
                                                 .map((part) => part[0])
-                                                .join("")
+                                                .join('')
                                                 .slice(0, 2)
                                                 .toUpperCase()}
                                         </AvatarFallback>
@@ -150,7 +150,7 @@ export default function Messages({
                                     <span className="min-w-0 flex-1">
                                         <span className="flex items-center justify-between gap-2">
                                             <span className="truncate font-medium">
-                                                {item.name ?? "User"}
+                                                {item.name ?? 'User'}
                                             </span>
                                             <span className="flex shrink-0 items-center gap-2">
                                                 {item.last_message_at && (
@@ -170,7 +170,7 @@ export default function Messages({
                                         </span>
                                         <span className="mt-2 block truncate text-sm text-muted-foreground">
                                             {item.last_message ??
-                                                "Conversation started"}
+                                                'Conversation started'}
                                         </span>
                                     </span>
                                 </button>
@@ -188,7 +188,7 @@ export default function Messages({
                             <div className="space-y-2">
                                 {contactGroups.map((group) => (
                                     <div key={group.label}>
-                                        <p className="pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                        <p className="pt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                             {group.label}
                                         </p>
                                         {group.contacts.map(
@@ -199,7 +199,7 @@ export default function Messages({
                                                         event.preventDefault();
                                                         const payload =
                                                             contact.kind ===
-                                                            "peer"
+                                                            'peer'
                                                                 ? {
                                                                       recipient_student_id:
                                                                           contact.recipient_student_id,
@@ -211,7 +211,7 @@ export default function Messages({
                                                                           contact.student_id,
                                                                   };
                                                         router.post(
-                                                            "/messages",
+                                                            '/messages',
                                                             payload,
                                                         );
                                                     }}
@@ -236,7 +236,7 @@ export default function Messages({
                                                                         ) =>
                                                                             part[0],
                                                                     )
-                                                                    .join("")
+                                                                    .join('')
                                                                     .slice(0, 2)
                                                                     .toUpperCase()}
                                                             </AvatarFallback>
@@ -244,11 +244,11 @@ export default function Messages({
                                                         <span className="min-w-0">
                                                             <span className="block truncate text-sm font-medium">
                                                                 {contact.name ??
-                                                                    "Student"}
+                                                                    'Student'}
                                                             </span>
                                                             <span className="block truncate text-xs text-muted-foreground">
-                                                                {contact.course}{" "}
-                                                                ·{" "}
+                                                                {contact.course}{' '}
+                                                                ·{' '}
                                                                 {
                                                                     contact.section
                                                                 }
@@ -283,7 +283,7 @@ export default function Messages({
                                             {selected.name
                                                 ?.split(/\s+/)
                                                 .map((part) => part[0])
-                                                .join("")
+                                                .join('')
                                                 .slice(0, 2)
                                                 .toUpperCase()}
                                         </AvatarFallback>
@@ -293,7 +293,7 @@ export default function Messages({
                                             {selected.name}
                                         </h2>
                                         <p className="text-sm text-muted-foreground">
-                                            {selected.course} ·{" "}
+                                            {selected.course} ·{' '}
                                             {selected.section}
                                         </p>
                                     </div>
@@ -305,10 +305,10 @@ export default function Messages({
                                     {selected.messages.map((message) => (
                                         <div
                                             key={message.id}
-                                            className={`flex items-end gap-2 ${message.mine ? "justify-end" : "justify-start"}`}
+                                            className={`flex items-end gap-2 ${message.mine ? 'justify-end' : 'justify-start'}`}
                                         >
                                             <Avatar
-                                                className={`size-8 border ${message.mine ? "order-2" : ""}`}
+                                                className={`size-8 border ${message.mine ? 'order-2' : ''}`}
                                             >
                                                 <AvatarImage
                                                     src={
@@ -326,23 +326,23 @@ export default function Messages({
                                                     )
                                                         ?.split(/\s+/)
                                                         .map((part) => part[0])
-                                                        .join("")
+                                                        .join('')
                                                         .slice(0, 2)
                                                         .toUpperCase()}
                                                 </AvatarFallback>
                                             </Avatar>
                                             <div
-                                                className={`max-w-[80%] rounded-2xl px-4 py-3 shadow-sm ${message.mine ? "bg-blue-600 text-white" : "border bg-white"}`}
+                                                className={`max-w-[80%] rounded-2xl px-4 py-3 shadow-sm ${message.mine ? 'bg-blue-600 text-white' : 'border bg-white'}`}
                                             >
-                                                <p className="whitespace-pre-wrap break-words text-sm">
+                                                <p className="text-sm break-words whitespace-pre-wrap">
                                                     {message.body}
                                                 </p>
                                                 <p
-                                                    className={`mt-1 text-[11px] ${message.mine ? "text-blue-100" : "text-muted-foreground"}`}
+                                                    className={`mt-1 text-[11px] ${message.mine ? 'text-blue-100' : 'text-muted-foreground'}`}
                                                 >
                                                     {message.mine
-                                                        ? "You"
-                                                        : message.sender}{" "}
+                                                        ? 'You'
+                                                        : message.sender}{' '}
                                                     · {message.created_at}
                                                 </p>
                                                 {message.mine &&
@@ -351,8 +351,8 @@ export default function Messages({
                                                             ?.id && (
                                                         <p className="mt-1 text-right text-[10px] font-medium text-blue-100">
                                                             {message.seen
-                                                                ? "Seen"
-                                                                : "Sent"}
+                                                                ? 'Seen'
+                                                                : 'Sent'}
                                                         </p>
                                                     )}
                                             </div>
@@ -411,8 +411,8 @@ export default function Messages({
 Messages.layout = (page: React.ReactNode) => (
     <DashboardLayout
         breadcrumbs={[
-            { title: "Dashboard", href: "/dashboard" },
-            { title: "Messages", href: "/messages" },
+            { title: 'Dashboard', href: '/dashboard' },
+            { title: 'Messages', href: '/messages' },
         ]}
     >
         {page}

@@ -19,14 +19,17 @@ const descriptions: Record<string, string> = {
     colleges: 'Organize the institution into colleges.',
     departments: 'Manage departments and their parent colleges.',
     programs: 'Maintain degree programs and their departments.',
-    sections: 'Add sections under a degree program and year level; subject offerings will show matching sections only.',
-    courses: 'Manage the subject catalog, subject codes, and lecture or laboratory units.',
+    sections:
+        'Add sections under a degree program and year level; subject offerings will show matching sections only.',
+    courses:
+        'Manage the subject catalog, subject codes, and lecture or laboratory units.',
     'course-prerequisites':
         'Set prerequisite and co-requisite rules between subjects.',
     'course-offerings':
         'Prepare subject sections for a term, review approved faculty assignments, and open registration when ready.',
     curricula: 'Maintain versioned curricula by program and effective year.',
-    'curriculum-courses': 'Place required and elective subjects in a curriculum by year and semester.',
+    'curriculum-courses':
+        'Place required and elective subjects in a curriculum by year and semester.',
     students: 'Link student accounts to programs and curriculum versions.',
     faculty: 'Link faculty accounts to departments and employment status.',
 };

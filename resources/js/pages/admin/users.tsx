@@ -35,8 +35,19 @@ type Account = {
 };
 type Role = { value: string; label: string; assignable: boolean };
 type ProgramOption = { id: number; code: string; name: string };
-type CurriculumOption = { id: number; program_id: number; code: string; name: string; status: string };
-type DepartmentOption = { id: number; code: string; name: string; has_head: boolean };
+type CurriculumOption = {
+    id: number;
+    program_id: number;
+    code: string;
+    name: string;
+    status: string;
+};
+type DepartmentOption = {
+    id: number;
+    code: string;
+    name: string;
+    has_head: boolean;
+};
 type Props = {
     users: Paginated<Account>;
     roles: Role[];
@@ -62,7 +73,13 @@ type AccountForm = {
     employment_status: string;
 };
 
-function CreateAccountDialog({ roles, programs, curricula, departments, close }: {
+function CreateAccountDialog({
+    roles,
+    programs,
+    curricula,
+    departments,
+    close,
+}: {
     roles: Role[];
     programs: ProgramOption[];
     curricula: CurriculumOption[];
@@ -70,41 +87,343 @@ function CreateAccountDialog({ roles, programs, curricula, departments, close }:
     close: () => void;
 }) {
     const form = useForm<AccountForm>({
-        name: '', email: '', role: '', password: '', student_number: '', program_id: '', curriculum_id: '',
-        year_level: '1', admission_date: '', department_id: '', employee_number: '', employment_status: 'active',
+        name: '',
+        email: '',
+        role: '',
+        password: '',
+        student_number: '',
+        program_id: '',
+        curriculum_id: '',
+        year_level: '1',
+        admission_date: '',
+        department_id: '',
+        employee_number: '',
+        employment_status: 'active',
     });
     const isStudent = form.data.role === 'student';
     const isFaculty = form.data.role === 'faculty';
     const isDepartmentHead = form.data.role === 'department_head';
-    const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
-    const error = (key: keyof AccountForm) => form.errors[key] && <p role="alert" className="text-sm text-destructive">{form.errors[key]}</p>;
+    const selectClass =
+        'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
+    const error = (key: keyof AccountForm) =>
+        form.errors[key] && (
+            <p role="alert" className="text-sm text-destructive">
+                {form.errors[key]}
+            </p>
+        );
 
     return (
-        <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
+        <Dialog
+            open
+            onOpenChange={(open) => {
+                if (!open) close();
+            }}
+        >
             <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Create an account</DialogTitle>
-                    <DialogDescription>Create a user for any Acadex role. New users verify their email and change the temporary password at first login.</DialogDescription>
+                    <DialogDescription>
+                        Create a user for any Acadex role. New users verify
+                        their email and change the temporary password at first
+                        login.
+                    </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={(event) => { event.preventDefault(); form.post('/admin/users', { preserveScroll: true, onSuccess: () => { form.reset(); close(); } }); }} className="grid gap-4 sm:grid-cols-2">
-                    <div className="grid gap-2"><Label htmlFor="account-name">Full name</Label><Input id="account-name" value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} required />{error('name')}</div>
-                    <div className="grid gap-2"><Label htmlFor="account-email">Email address</Label><Input id="account-email" type="email" autoComplete="off" value={form.data.email} onChange={(event) => form.setData('email', event.target.value)} required />{error('email')}</div>
-                    <div className="grid gap-2"><Label htmlFor="account-role">Role</Label><select id="account-role" className={selectClass} value={form.data.role} onChange={(event) => form.setData('role', event.target.value)} required><option value="">Choose a role</option>{roles.filter((item) => item.assignable).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>{error('role')}</div>
-                    <div className="grid gap-2"><Label htmlFor="account-password">Temporary password</Label><Input id="account-password" type="password" autoComplete="new-password" value={form.data.password} onChange={(event) => form.setData('password', event.target.value)} required /><p className="text-xs text-muted-foreground">At least 12 characters with uppercase, lowercase, number, and symbol.</p>{error('password')}</div>
-                    {isStudent && <>
-                        <div className="grid gap-2"><Label htmlFor="account-student-number">Student number</Label><Input id="account-student-number" value={form.data.student_number} onChange={(event) => form.setData('student_number', event.target.value)} required />{error('student_number')}</div>
-                        <div className="grid gap-2"><Label htmlFor="account-program">Program</Label><select id="account-program" className={selectClass} value={form.data.program_id} onChange={(event) => { form.setData((data) => ({ ...data, program_id: event.target.value, curriculum_id: '' })); }} required><option value="">Choose a program</option>{programs.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select>{error('program_id')}</div>
-                        <div className="grid gap-2"><Label htmlFor="account-curriculum">Curriculum (optional)</Label><select id="account-curriculum" className={selectClass} value={form.data.curriculum_id} onChange={(event) => form.setData('curriculum_id', event.target.value)}><option value="">Choose a curriculum</option>{curricula.filter((item) => String(item.program_id) === form.data.program_id).map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select>{error('curriculum_id')}</div>
-                        <div className="grid gap-2"><Label htmlFor="account-year-level">Year level</Label><Input id="account-year-level" type="number" min="1" max="10" value={form.data.year_level} onChange={(event) => form.setData('year_level', event.target.value)} required />{error('year_level')}</div>
-                        <div className="grid gap-2"><Label htmlFor="account-admission-date">Admission date (optional)</Label><Input id="account-admission-date" type="date" value={form.data.admission_date} onChange={(event) => form.setData('admission_date', event.target.value)} />{error('admission_date')}</div>
-                    </>}
-                    {(isFaculty || isDepartmentHead) && <div className="grid gap-2 sm:col-span-2"><Label htmlFor="account-department">{isDepartmentHead ? 'Department to lead' : 'Department'}</Label><select id="account-department" className={selectClass} value={form.data.department_id} onChange={(event) => form.setData('department_id', event.target.value)} required><option value="">Choose a department</option>{departments.filter((item) => !isDepartmentHead || !item.has_head).map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}{item.has_head ? ' (Head assigned)' : ''}</option>)}</select>{error('department_id')}</div>}
-                    {isFaculty && <>
-                        <div className="grid gap-2"><Label htmlFor="account-employee-number">Employee number</Label><Input id="account-employee-number" value={form.data.employee_number} onChange={(event) => form.setData('employee_number', event.target.value)} required />{error('employee_number')}</div>
-                        <div className="grid gap-2"><Label htmlFor="account-employment-status">Employment status</Label><select id="account-employment-status" className={selectClass} value={form.data.employment_status} onChange={(event) => form.setData('employment_status', event.target.value)}><option value="active">Active</option><option value="on_leave">On leave</option><option value="resigned">Resigned</option><option value="retired">Retired</option></select>{error('employment_status')}</div>
-                    </>}
-                    {Object.values(form.errors).length > 0 && <div role="alert" className="text-sm text-destructive sm:col-span-2">{Object.values(form.errors).map((message) => <p key={message}>{message}</p>)}</div>}
-                    <div className="flex justify-end gap-2 border-t pt-4 sm:col-span-2"><Button type="button" variant="outline" onClick={close}>Cancel</Button><Button disabled={form.processing || !form.data.role}>{form.processing ? 'Creating…' : 'Create account'}</Button></div>
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.post('/admin/users', {
+                            preserveScroll: true,
+                            onSuccess: () => {
+                                form.reset();
+                                close();
+                            },
+                        });
+                    }}
+                    className="grid gap-4 sm:grid-cols-2"
+                >
+                    <div className="grid gap-2">
+                        <Label htmlFor="account-name">Full name</Label>
+                        <Input
+                            id="account-name"
+                            value={form.data.name}
+                            onChange={(event) =>
+                                form.setData('name', event.target.value)
+                            }
+                            required
+                        />
+                        {error('name')}
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="account-email">Email address</Label>
+                        <Input
+                            id="account-email"
+                            type="email"
+                            autoComplete="off"
+                            value={form.data.email}
+                            onChange={(event) =>
+                                form.setData('email', event.target.value)
+                            }
+                            required
+                        />
+                        {error('email')}
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="account-role">Role</Label>
+                        <select
+                            id="account-role"
+                            className={selectClass}
+                            value={form.data.role}
+                            onChange={(event) =>
+                                form.setData('role', event.target.value)
+                            }
+                            required
+                        >
+                            <option value="">Choose a role</option>
+                            {roles
+                                .filter((item) => item.assignable)
+                                .map((item) => (
+                                    <option key={item.value} value={item.value}>
+                                        {item.label}
+                                    </option>
+                                ))}
+                        </select>
+                        {error('role')}
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="account-password">
+                            Temporary password
+                        </Label>
+                        <Input
+                            id="account-password"
+                            type="password"
+                            autoComplete="new-password"
+                            value={form.data.password}
+                            onChange={(event) =>
+                                form.setData('password', event.target.value)
+                            }
+                            required
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            At least 12 characters with uppercase, lowercase,
+                            number, and symbol.
+                        </p>
+                        {error('password')}
+                    </div>
+                    {isStudent && (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="account-student-number">
+                                    Student number
+                                </Label>
+                                <Input
+                                    id="account-student-number"
+                                    value={form.data.student_number}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'student_number',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                                {error('student_number')}
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="account-program">Program</Label>
+                                <select
+                                    id="account-program"
+                                    className={selectClass}
+                                    value={form.data.program_id}
+                                    onChange={(event) => {
+                                        form.setData((data) => ({
+                                            ...data,
+                                            program_id: event.target.value,
+                                            curriculum_id: '',
+                                        }));
+                                    }}
+                                    required
+                                >
+                                    <option value="">Choose a program</option>
+                                    {programs.map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                            {item.code} · {item.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                {error('program_id')}
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="account-curriculum">
+                                    Curriculum (optional)
+                                </Label>
+                                <select
+                                    id="account-curriculum"
+                                    className={selectClass}
+                                    value={form.data.curriculum_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'curriculum_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">
+                                        Choose a curriculum
+                                    </option>
+                                    {curricula
+                                        .filter(
+                                            (item) =>
+                                                String(item.program_id) ===
+                                                form.data.program_id,
+                                        )
+                                        .map((item) => (
+                                            <option
+                                                key={item.id}
+                                                value={item.id}
+                                            >
+                                                {item.code} · {item.name}
+                                            </option>
+                                        ))}
+                                </select>
+                                {error('curriculum_id')}
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="account-year-level">
+                                    Year level
+                                </Label>
+                                <Input
+                                    id="account-year-level"
+                                    type="number"
+                                    min="1"
+                                    max="10"
+                                    value={form.data.year_level}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'year_level',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                                {error('year_level')}
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="account-admission-date">
+                                    Admission date (optional)
+                                </Label>
+                                <Input
+                                    id="account-admission-date"
+                                    type="date"
+                                    value={form.data.admission_date}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'admission_date',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                {error('admission_date')}
+                            </div>
+                        </>
+                    )}
+                    {(isFaculty || isDepartmentHead) && (
+                        <div className="grid gap-2 sm:col-span-2">
+                            <Label htmlFor="account-department">
+                                {isDepartmentHead
+                                    ? 'Department to lead'
+                                    : 'Department'}
+                            </Label>
+                            <select
+                                id="account-department"
+                                className={selectClass}
+                                value={form.data.department_id}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'department_id',
+                                        event.target.value,
+                                    )
+                                }
+                                required
+                            >
+                                <option value="">Choose a department</option>
+                                {departments
+                                    .filter(
+                                        (item) =>
+                                            !isDepartmentHead || !item.has_head,
+                                    )
+                                    .map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                            {item.code} · {item.name}
+                                            {item.has_head
+                                                ? ' (Head assigned)'
+                                                : ''}
+                                        </option>
+                                    ))}
+                            </select>
+                            {error('department_id')}
+                        </div>
+                    )}
+                    {isFaculty && (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="account-employee-number">
+                                    Employee number
+                                </Label>
+                                <Input
+                                    id="account-employee-number"
+                                    value={form.data.employee_number}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'employee_number',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
+                                {error('employee_number')}
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="account-employment-status">
+                                    Employment status
+                                </Label>
+                                <select
+                                    id="account-employment-status"
+                                    className={selectClass}
+                                    value={form.data.employment_status}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'employment_status',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="active">Active</option>
+                                    <option value="on_leave">On leave</option>
+                                    <option value="resigned">Resigned</option>
+                                    <option value="retired">Retired</option>
+                                </select>
+                                {error('employment_status')}
+                            </div>
+                        </>
+                    )}
+                    {Object.values(form.errors).length > 0 && (
+                        <div
+                            role="alert"
+                            className="text-sm text-destructive sm:col-span-2"
+                        >
+                            {Object.values(form.errors).map((message) => (
+                                <p key={message}>{message}</p>
+                            ))}
+                        </div>
+                    )}
+                    <div className="flex justify-end gap-2 border-t pt-4 sm:col-span-2">
+                        <Button type="button" variant="outline" onClick={close}>
+                            Cancel
+                        </Button>
+                        <Button disabled={form.processing || !form.data.role}>
+                            {form.processing ? 'Creating…' : 'Create account'}
+                        </Button>
+                    </div>
                 </form>
             </DialogContent>
         </Dialog>
@@ -243,7 +562,15 @@ function AccessEditor({
         </Dialog>
     );
 }
-export default function Users({ users, roles, filters, canCreate, programs, curricula, departments }: Props) {
+export default function Users({
+    users,
+    roles,
+    filters,
+    canCreate,
+    programs,
+    curricula,
+    departments,
+}: Props) {
     const [search, setSearch] = useState(filters.search);
     const [role, setRole] = useState(filters.role);
     const [selected, setSelected] = useState<Account | null>(null);
@@ -258,7 +585,14 @@ export default function Users({ users, roles, filters, canCreate, programs, curr
                     eyebrow="Administration / Access"
                     title="User management"
                     description="Manage who can sign in and which Acadex responsibilities they can access. Your own access and protected administrator accounts cannot be changed here."
-                    actions={canCreate && <Button onClick={() => setCreating(true)}><Plus className="mr-2 size-4" />Create account</Button>}
+                    actions={
+                        canCreate && (
+                            <Button onClick={() => setCreating(true)}>
+                                <Plus className="mr-2 size-4" />
+                                Create account
+                            </Button>
+                        )
+                    }
                 />
                 <section className="overflow-hidden rounded-xl border bg-card">
                     <form
@@ -370,7 +704,15 @@ export default function Users({ users, roles, filters, canCreate, programs, curr
                         close={() => setSelected(null)}
                     />
                 )}
-                {creating && <CreateAccountDialog roles={roles} programs={programs} curricula={curricula} departments={departments} close={() => setCreating(false)} />}
+                {creating && (
+                    <CreateAccountDialog
+                        roles={roles}
+                        programs={programs}
+                        curricula={curricula}
+                        departments={departments}
+                        close={() => setCreating(false)}
+                    />
+                )}
             </DashboardLayout>
         </>
     );

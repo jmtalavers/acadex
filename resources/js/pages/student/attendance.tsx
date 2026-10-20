@@ -1,18 +1,18 @@
-import { Head, Link, router } from "@inertiajs/react";
-import { BrowserMultiFormatReader } from "@zxing/browser";
-import { BarcodeFormat } from "@zxing/library";
+import { Head, Link, router } from '@inertiajs/react';
+import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BarcodeFormat } from '@zxing/library';
 import {
     ArrowRight,
     CalendarCheck2,
     Camera,
     Download,
     QrCode,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { QRCodeCanvas } from "qrcode.react";
-import { EmptyState, PageHeader } from "@/components/campus";
-import { Button } from "@/components/ui/button";
-import DashboardLayout from "@/layouts/dashboard-layout";
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
+import { EmptyState, PageHeader } from '@/components/campus';
+import { Button } from '@/components/ui/button';
+import DashboardLayout from '@/layouts/dashboard-layout';
 
 type AttendanceSubject = {
     offeringId: number;
@@ -34,10 +34,10 @@ type AttendanceSubject = {
     }[];
 };
 const statusStyle: Record<string, string> = {
-    present: "bg-emerald-50 text-emerald-700",
-    late: "bg-amber-50 text-amber-800",
-    absent: "bg-rose-50 text-rose-700",
-    excused: "bg-slate-100 text-slate-700",
+    present: 'bg-emerald-50 text-emerald-700',
+    late: 'bg-amber-50 text-amber-800',
+    absent: 'bg-rose-50 text-rose-700',
+    excused: 'bg-slate-100 text-slate-700',
 };
 
 export default function Attendance({
@@ -72,10 +72,10 @@ export default function Attendance({
         const refresh = async () => {
             try {
                 const response = await fetch(
-                    "/student/attendance/open-sessions",
+                    '/student/attendance/open-sessions',
                     {
-                        cache: "no-store",
-                        headers: { Accept: "application/json" },
+                        cache: 'no-store',
+                        headers: { Accept: 'application/json' },
                     },
                 );
                 if (!response.ok) return;
@@ -129,14 +129,14 @@ export default function Attendance({
                                     setCheckInMessages((current) => ({
                                         ...current,
                                         [scanningOffering]:
-                                            "Attendance recorded using your student QR.",
+                                            'Attendance recorded using your student QR.',
                                     })),
                                 onError: (errors) => {
                                     setCheckInErrors((current) => ({
                                         ...current,
                                         [scanningOffering]:
                                             errors.qr_code ??
-                                            "Could not check in. Scan your own student QR and try again.",
+                                            'Could not check in. Scan your own student QR and try again.',
                                     }));
                                     scannedQrCodes.current.delete(code);
                                 },
@@ -152,7 +152,7 @@ export default function Attendance({
                     [scanningOffering]:
                         error instanceof Error
                             ? error.message
-                            : "Allow camera access to scan your QR.",
+                            : 'Allow camera access to scan your QR.',
                 }));
                 setScanningOffering(null);
             }
@@ -178,8 +178,8 @@ export default function Attendance({
             <Head title="My attendance" />
             <DashboardLayout
                 breadcrumbs={[
-                    { title: "Student dashboard", href: "/student" },
-                    { title: "My attendance", href: "/student/attendance" },
+                    { title: 'Student dashboard', href: '/student' },
+                    { title: 'My attendance', href: '/student/attendance' },
                 ]}
             >
                 <div className="space-y-6">
@@ -226,10 +226,10 @@ export default function Attendance({
                                 onClick={() => {
                                     const canvas = qrCanvas.current;
                                     if (!canvas) return;
-                                    const link = document.createElement("a");
+                                    const link = document.createElement('a');
                                     link.download =
-                                        "acadex-student-attendance-qr.png";
-                                    link.href = canvas.toDataURL("image/png");
+                                        'acadex-student-attendance-qr.png';
+                                    link.href = canvas.toDataURL('image/png');
                                     link.click();
                                 }}
                             >
@@ -281,18 +281,18 @@ export default function Attendance({
                                     <header className="flex items-start justify-between gap-4 border-b p-5">
                                         <div>
                                             <p className="text-xs font-semibold tracking-wide text-primary uppercase">
-                                                {subject.section} ·{" "}
+                                                {subject.section} ·{' '}
                                                 {subject.term ??
-                                                    "Subject attendance"}
+                                                    'Subject attendance'}
                                             </p>
                                             <h2 className="mt-1 font-semibold">
                                                 {subject.course}
                                             </h2>
                                             <p className="mt-1 text-sm text-muted-foreground">
-                                                {subject.total} class{" "}
+                                                {subject.total} class{' '}
                                                 {subject.total === 1
-                                                    ? "meeting"
-                                                    : "meetings"}{" "}
+                                                    ? 'meeting'
+                                                    : 'meetings'}{' '}
                                                 recorded
                                             </p>
                                         </div>
@@ -301,24 +301,24 @@ export default function Attendance({
                                     <div className="grid grid-cols-4 gap-2 p-4">
                                         {[
                                             [
-                                                "Present",
+                                                'Present',
                                                 subject.present,
-                                                "text-emerald-700",
+                                                'text-emerald-700',
                                             ],
                                             [
-                                                "Late",
+                                                'Late',
                                                 subject.late,
-                                                "text-amber-700",
+                                                'text-amber-700',
                                             ],
                                             [
-                                                "Absent",
+                                                'Absent',
                                                 subject.absent,
-                                                "text-rose-700",
+                                                'text-rose-700',
                                             ],
                                             [
-                                                "Excused",
+                                                'Excused',
                                                 subject.excused,
-                                                "text-slate-600",
+                                                'text-slate-600',
                                             ],
                                         ].map(([label, count, color]) => (
                                             <div
@@ -351,7 +351,7 @@ export default function Attendance({
                                                     <span>
                                                         {record.date}
                                                         {record.correctionStatus ===
-                                                            "pending" && (
+                                                            'pending' && (
                                                             <span className="ml-2 text-xs text-amber-700">
                                                                 Correction
                                                                 pending
@@ -359,7 +359,7 @@ export default function Attendance({
                                                         )}
                                                     </span>
                                                     <span
-                                                        className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${statusStyle[record.status] ?? "bg-slate-100 text-slate-700"}`}
+                                                        className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${statusStyle[record.status] ?? 'bg-slate-100 text-slate-700'}`}
                                                     >
                                                         {record.status}
                                                     </span>
@@ -388,14 +388,14 @@ export default function Attendance({
                                                             (current) => ({
                                                                 ...current,
                                                                 [subject.offeringId]:
-                                                                    "",
+                                                                    '',
                                                             }),
                                                         );
                                                         setCheckInMessages(
                                                             (current) => ({
                                                                 ...current,
                                                                 [subject.offeringId]:
-                                                                    "",
+                                                                    '',
                                                             }),
                                                         );
                                                         setScanningOffering(
@@ -403,7 +403,7 @@ export default function Attendance({
                                                         );
                                                     }}
                                                 >
-                                                    <Camera className="mr-2 size-4" />{" "}
+                                                    <Camera className="mr-2 size-4" />{' '}
                                                     Scan my attendance QR
                                                 </Button>
                                                 {scanningOffering ===
@@ -418,7 +418,7 @@ export default function Attendance({
                                                                 aria-label="Camera view for scanning your student attendance QR"
                                                             />
                                                             <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                                                                <div className="size-[min(68vw,15rem)] aspect-square rounded-2xl border-2 border-white shadow-[0_0_0_999px_rgba(15,23,42,0.35)]" />
+                                                                <div className="aspect-square size-[min(68vw,15rem)] rounded-2xl border-2 border-white shadow-[0_0_0_999px_rgba(15,23,42,0.35)]" />
                                                             </div>
                                                         </div>
                                                         <p className="text-sm font-medium text-slate-700">

@@ -66,11 +66,31 @@ export function StatCard({
     tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 }) {
     const tones = {
-        neutral: { card: 'border-border bg-card', value: 'text-foreground', icon: 'text-muted-foreground' },
-        info: { card: 'border-blue-200 bg-blue-50/70 dark:border-blue-900 dark:bg-blue-950/30', value: 'text-blue-900 dark:text-blue-100', icon: 'text-blue-700 dark:text-blue-300' },
-        success: { card: 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30', value: 'text-emerald-900 dark:text-emerald-100', icon: 'text-emerald-700 dark:text-emerald-300' },
-        warning: { card: 'border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30', value: 'text-amber-950 dark:text-amber-100', icon: 'text-amber-700 dark:text-amber-300' },
-        danger: { card: 'border-rose-200 bg-rose-50/70 dark:border-rose-900 dark:bg-rose-950/30', value: 'text-rose-900 dark:text-rose-100', icon: 'text-rose-700 dark:text-rose-300' },
+        neutral: {
+            card: 'border-border bg-card',
+            value: 'text-foreground',
+            icon: 'text-muted-foreground',
+        },
+        info: {
+            card: 'border-blue-200 bg-blue-50/70 dark:border-blue-900 dark:bg-blue-950/30',
+            value: 'text-blue-900 dark:text-blue-100',
+            icon: 'text-blue-700 dark:text-blue-300',
+        },
+        success: {
+            card: 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30',
+            value: 'text-emerald-900 dark:text-emerald-100',
+            icon: 'text-emerald-700 dark:text-emerald-300',
+        },
+        warning: {
+            card: 'border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30',
+            value: 'text-amber-950 dark:text-amber-100',
+            icon: 'text-amber-700 dark:text-amber-300',
+        },
+        danger: {
+            card: 'border-rose-200 bg-rose-50/70 dark:border-rose-900 dark:bg-rose-950/30',
+            value: 'text-rose-900 dark:text-rose-100',
+            icon: 'text-rose-700 dark:text-rose-300',
+        },
     }[tone];
 
     return (
@@ -79,7 +99,11 @@ export function StatCard({
                 <h2 className="text-sm text-muted-foreground">{title}</h2>
                 {Icon && <Icon className={`size-4 ${tones.icon}`} />}
             </div>
-            <p className={`mt-4 text-3xl font-semibold tabular-nums ${tones.value}`}>{value}</p>
+            <p
+                className={`mt-4 text-3xl font-semibold tabular-nums ${tones.value}`}
+            >
+                {value}
+            </p>
             {description && (
                 <p className="mt-2 text-xs text-muted-foreground">
                     {description}
@@ -406,7 +430,10 @@ export function NotificationDropdown({
                     )}
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 max-h-[min(32rem,calc(100vh-6rem))] overflow-y-auto">
+            <DropdownMenuContent
+                align="end"
+                className="max-h-[min(32rem,calc(100vh-6rem))] w-80 overflow-y-auto"
+            >
                 <DropdownMenuLabel className="flex items-center justify-between">
                     Notifications
                     {unreadCount > 0 && (
@@ -422,10 +449,14 @@ export function NotificationDropdown({
                             disabled={busy}
                             onClick={() => {
                                 setBusy(true);
-                                router.post('/notifications/read-all', {}, {
-                                    preserveScroll: true,
-                                    onFinish: () => setBusy(false),
-                                });
+                                router.post(
+                                    '/notifications/read-all',
+                                    {},
+                                    {
+                                        preserveScroll: true,
+                                        onFinish: () => setBusy(false),
+                                    },
+                                );
                             }}
                             className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
                         >

@@ -20,7 +20,15 @@ export default function AuthSimpleLayout({
                     href={home()}
                     className="relative flex w-fit items-center gap-3 text-2xl font-semibold"
                 >
-                    {branding.logo_url ? <img src={branding.logo_url} alt="" className="size-9 rounded object-contain" /> : <AppLogoIcon className="size-9" />}
+                    {branding.logo_url ? (
+                        <img
+                            src={branding.logo_url}
+                            alt=""
+                            className="size-9 rounded object-contain"
+                        />
+                    ) : (
+                        <AppLogoIcon className="size-9" />
+                    )}
                     {branding.site_name}
                 </Link>
                 <div className="relative my-20 max-w-lg">
@@ -46,12 +54,20 @@ export default function AuthSimpleLayout({
                         href={home()}
                         className="flex w-fit items-center gap-2 text-xl font-semibold text-primary lg:hidden"
                     >
-                        {branding.logo_url ? <img src={branding.logo_url} alt="" className="size-8 rounded object-contain" /> : <AppLogoIcon className="size-8" />}
+                        {branding.logo_url ? (
+                            <img
+                                src={branding.logo_url}
+                                alt=""
+                                className="size-8 rounded object-contain"
+                            />
+                        ) : (
+                            <AppLogoIcon className="size-8" />
+                        )}
                         {branding.site_name}
                     </Link>
                     <div>
                         <p className="mb-3 text-xs font-medium tracking-widest text-primary uppercase">
-                        Acadex portal access
+                            Acadex portal access
                         </p>
                         <h1 className="text-2xl font-semibold tracking-tight">
                             {title}

@@ -50,7 +50,8 @@ export default function SchoolSettings({ settings, roles }: Props) {
                     <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
                         When enabled, visitors may submit student applications.
                         The Registrar reviews each application and creates the
-                        official student record before student portal access is granted.
+                        official student record before student portal access is
+                        granted.
                     </p>
                     <form
                         className="mt-6 max-w-xl space-y-5"
