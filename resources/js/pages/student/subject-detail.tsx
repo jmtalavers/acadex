@@ -1,10 +1,14 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { BookOpen, MessageCircle, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import InputError from '@/components/input-error';
 import DashboardLayout from '@/layouts/dashboard-layout';
-import AnnouncementImageCarousel, { type AnnouncementImage } from '@/components/announcement-image-carousel';
+import AnnouncementImageCarousel, {
+    type AnnouncementImage,
+} from '@/components/announcement-image-carousel';
 
 type Comment = {
     id: number;
@@ -44,7 +48,19 @@ type Attendance = {
     absent: number;
     late: number;
     excused: number;
-    records: { date: string | null; status: string; note: string | null }[];
+    records: {
+        id: number;
+        date: string | null;
+        status: string;
+        note: string | null;
+        correctionRequest: {
+            id: number;
+            status: string;
+            requestedStatus: string;
+            reason: string;
+            reviewNote: string | null;
+        } | null;
+    }[];
 };
 
 export default function SubjectDetail({
@@ -57,6 +73,10 @@ export default function SubjectDetail({
     attendance: Attendance;
 }) {
     const [drafts, setDrafts] = useState<Record<number, string>>({});
+    const [correctionRecord, setCorrectionRecord] = useState<number | null>(
+        null,
+    );
+    const correctionForm = useForm({ requested_status: 'present', reason: '' });
     const { flash } = usePage().props as { flash?: { success?: string } };
 
     useEffect(() => {
@@ -113,7 +133,11 @@ export default function SubjectDetail({
                         {subject.teacher !== 'To be assigned' && (
                             <Button
                                 className="ml-auto shrink-0"
-                                onClick={() => router.post('/messages', { course_offering_id: subject.offering_id })}
+                                onClick={() =>
+                                    router.post('/messages', {
+                                        course_offering_id: subject.offering_id,
+                                    })
+                                }
                             >
                                 <MessageCircle className="mr-2 size-4" />
                                 Message faculty
@@ -167,18 +191,166 @@ export default function SubjectDetail({
                     </div>
                     {attendance.records.length > 0 && (
                         <div className="mt-4 divide-y rounded-xl border">
-                            {attendance.records.map((record, index) => (
+                            {attendance.records.map((record) => (
                                 <div
-                                    key={`${record.date}-${index}`}
-                                    className="flex justify-between gap-3 px-4 py-3 text-sm"
+                                    key={record.id}
+                                    className="space-y-3 px-4 py-3 text-sm"
                                 >
-                                    <span>
-                                        {record.date}
-                                        {record.note ? ` · ${record.note}` : ''}
-                                    </span>
-                                    <span className="font-medium capitalize">
-                                        {record.status}
-                                    </span>
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <span>
+                                            {record.date}
+                                            {record.note
+                                                ? ` · ${record.note}`
+                                                : ''}
+                                        </span>
+                                        <span className="flex items-center gap-3">
+                                            <span className="font-medium capitalize">
+                                                {record.status}
+                                            </span>
+                                            {!record.correctionRequest ||
+                                            record.correctionRequest.status !==
+                                                'pending' ? (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => {
+                                                        setCorrectionRecord(
+                                                            correctionRecord ===
+                                                                record.id
+                                                                ? null
+                                                                : record.id,
+                                                        );
+                                                        correctionForm.setData({
+                                                            requested_status:
+                                                                record.status,
+                                                            reason: '',
+                                                        });
+                                                        correctionForm.clearErrors();
+                                                    }}
+                                                >
+                                                    Request correction
+                                                </Button>
+                                            ) : (
+                                                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
+                                                    Correction pending
+                                                </span>
+                                            )}
+                                        </span>
+                                    </div>
+                                    {record.correctionRequest && (
+                                        <p className="rounded-md bg-slate-50 p-2 text-xs text-muted-foreground">
+                                            Last request:{' '}
+                                            {
+                                                record.correctionRequest
+                                                    .requestedStatus
+                                            }{' '}
+                                            — {record.correctionRequest.status}.{' '}
+                                            {record.correctionRequest
+                                                .reviewNote ?? ''}
+                                        </p>
+                                    )}
+                                    {correctionRecord === record.id && (
+                                        <form
+                                            className="grid gap-3 rounded-xl border bg-slate-50 p-3 sm:grid-cols-[180px_1fr_auto] sm:items-end"
+                                            onSubmit={(event) => {
+                                                event.preventDefault();
+                                                correctionForm.post(
+                                                    `/student/attendance/${record.id}/correction-requests`,
+                                                    {
+                                                        preserveScroll: true,
+                                                        onSuccess: () => {
+                                                            setCorrectionRecord(
+                                                                null,
+                                                            );
+                                                            correctionForm.reset();
+                                                        },
+                                                    },
+                                                );
+                                            }}
+                                        >
+                                            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                                                Correct status
+                                                <select
+                                                    className="h-10 rounded-md border bg-white px-3 text-sm font-normal text-foreground"
+                                                    value={
+                                                        correctionForm.data
+                                                            .requested_status
+                                                    }
+                                                    onChange={(event) =>
+                                                        correctionForm.setData(
+                                                            'requested_status',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                >
+                                                    {[
+                                                        'present',
+                                                        'late',
+                                                        'absent',
+                                                        'excused',
+                                                    ].map((status) => (
+                                                        <option
+                                                            key={status}
+                                                            value={status}
+                                                        >
+                                                            {status
+                                                                .charAt(0)
+                                                                .toUpperCase() +
+                                                                status.slice(1)}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <InputError
+                                                    message={
+                                                        correctionForm.errors
+                                                            .requested_status
+                                                    }
+                                                />
+                                            </label>
+                                            <div className="grid gap-1">
+                                                <label
+                                                    htmlFor={`attendance-correction-${record.id}`}
+                                                    className="text-xs font-medium text-muted-foreground"
+                                                >
+                                                    Why does this record need
+                                                    correction?
+                                                </label>
+                                                <Input
+                                                    id={`attendance-correction-${record.id}`}
+                                                    required
+                                                    minLength={5}
+                                                    maxLength={1000}
+                                                    value={
+                                                        correctionForm.data
+                                                            .reason
+                                                    }
+                                                    onChange={(event) =>
+                                                        correctionForm.setData(
+                                                            'reason',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Add a short explanation"
+                                                />
+                                                <InputError
+                                                    message={
+                                                        correctionForm.errors
+                                                            .reason
+                                                    }
+                                                />
+                                            </div>
+                                            <Button
+                                                disabled={
+                                                    correctionForm.processing
+                                                }
+                                            >
+                                                {correctionForm.processing
+                                                    ? 'Sending…'
+                                                    : 'Send request'}
+                                            </Button>
+                                        </form>
+                                    )}{' '}
                                 </div>
                             ))}
                         </div>
@@ -248,7 +420,9 @@ export default function SubjectDetail({
                                     <p className="mt-4 leading-7 whitespace-pre-wrap text-slate-700">
                                         {post.body}
                                     </p>
-                                    <AnnouncementImageCarousel images={post.images} />
+                                    <AnnouncementImageCarousel
+                                        images={post.images}
+                                    />
                                     <p className="mt-5 text-sm font-medium text-slate-600">
                                         Posted by {post.teacher}
                                     </p>
@@ -415,5 +589,13 @@ export default function SubjectDetail({
     );
 }
 SubjectDetail.layout = (page: React.ReactNode) => (
-    <DashboardLayout breadcrumbs={[{ title: 'Student portal', href: '/dashboard' }, { title: 'My subjects', href: '/student/subjects' }, { title: 'Subject details', href: '/student/subjects' }]}>{page}</DashboardLayout>
+    <DashboardLayout
+        breadcrumbs={[
+            { title: 'Student portal', href: '/dashboard' },
+            { title: 'My subjects', href: '/student/subjects' },
+            { title: 'Subject details', href: '/student/subjects' },
+        ]}
+    >
+        {page}
+    </DashboardLayout>
 );

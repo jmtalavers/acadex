@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AccountingReceiptManagementController;
 use App\Http\Controllers\Admin\AcademicResourceController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BrandingController;
@@ -8,6 +10,8 @@ use App\Http\Controllers\Admin\RegistrarStudentEnrollmentController;
 use App\Http\Controllers\Admin\SchoolSettingController;
 use App\Http\Controllers\Admin\StudentMigrationController;
 use App\Http\Controllers\Admin\UserAccessController;
+use App\Http\Controllers\AttendanceCorrectionController;
+use App\Http\Controllers\AttendanceQrController;
 use App\Http\Controllers\CampusAnnouncementImageController;
 use App\Http\Controllers\CourseAnnouncementImageController;
 use App\Http\Controllers\CourseAnnouncementReactionController;
@@ -17,13 +21,16 @@ use App\Http\Controllers\FacultyAssignmentApprovalController;
 use App\Http\Controllers\FacultyAttendanceController;
 use App\Http\Controllers\FacultyClassController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OfficialReceiptController;
 use App\Http\Controllers\PrivateMessagingController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\RegistrarGradeSubmissionController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\StudentApplicationController;
+use App\Http\Controllers\StudentAttendanceController;
 use App\Http\Controllers\StudentClassmateController;
 use App\Http\Controllers\StudentCourseRegistrationController;
+use App\Http\Controllers\StudentFinanceController;
 use App\Http\Controllers\StudentPortalController;
 use App\Http\Controllers\StudentSubjectController;
 use App\Http\Controllers\WelcomeController;
@@ -44,6 +51,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('course-announcement-images/{image}', [CourseAnnouncementImageController::class, 'show'])->name('course-announcement-images.show');
     Route::get('campus-announcement-images/{image}', [CampusAnnouncementImageController::class, 'show'])->name('campus-announcement-images.show');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('student/finance', StudentFinanceController::class)->middleware('can:student-portal.view')->name('student.finance');
+    Route::get('accounting/ledger', [AccountingController::class, 'index'])->middleware('can:accounting.view')->name('accounting.ledger');
+    Route::get('accounting/receipt-management', AccountingReceiptManagementController::class)->middleware('can:accounting.view')->name('accounting.receipt-management');
+    Route::post('accounting/receipt-booklets', [AccountingController::class, 'storeReceiptBooklet'])->middleware(['can:accounting.view', 'throttle:20,1'])->name('accounting.receipt-booklets.store');
+    Route::patch('accounting/receipt-booklets/{booklet}/close', [AccountingController::class, 'closeReceiptBooklet'])->middleware(['can:accounting.view', 'throttle:20,1'])->name('accounting.receipt-booklets.close');
+    Route::post('accounting/fees', [AccountingController::class, 'storeFee'])->middleware(['can:accounting.view', 'throttle:20,1'])->name('accounting.fees.store');
+    Route::put('accounting/fees/{fee}', [AccountingController::class, 'updateFee'])->middleware(['can:accounting.view', 'throttle:20,1'])->name('accounting.fees.update');
+    Route::patch('accounting/fees/{fee}', [AccountingController::class, 'toggleFee'])->middleware(['can:accounting.view', 'throttle:20,1'])->name('accounting.fees.toggle');
+    Route::post('accounting/charges', [AccountingController::class, 'storeCharge'])->middleware(['can:accounting.view', 'throttle:30,1'])->name('accounting.charges.store');
+    Route::post('accounting/charges/bulk', [AccountingController::class, 'storeBulkCharge'])->middleware(['can:accounting.view', 'throttle:10,1'])->name('accounting.charges.bulk');
+    Route::post('accounting/charges/{charge}/payments', [AccountingController::class, 'storePayment'])->middleware(['can:accounting.view', 'throttle:30,1'])->name('accounting.payments.store');
+    Route::patch('accounting/payments/{payment}/cancel', [AccountingController::class, 'cancelPayment'])->middleware(['can:accounting.view', 'throttle:20,1'])->name('accounting.payments.cancel');
+    Route::delete('accounting/payments/{payment}', [AccountingController::class, 'deletePayment'])->middleware(['can:accounting.view', 'throttle:20,1'])->name('accounting.payments.delete');
+    Route::get('accounting/receipts/{payment}', OfficialReceiptController::class)->name('accounting.receipts.show');
     Route::get('registrar/student-applications', [StudentApplicationController::class, 'index'])->middleware('can:student-applications.manage')->name('registrar.student-applications.index');
     Route::post('registrar/student-applications/{application}/approve', [StudentApplicationController::class, 'approve'])->middleware(['can:student-applications.manage', 'throttle:20,1'])->name('registrar.student-applications.approve');
     Route::post('registrar/student-applications/{application}/reject', [StudentApplicationController::class, 'reject'])->middleware(['can:student-applications.manage', 'throttle:20,1'])->name('registrar.student-applications.reject');
@@ -137,6 +158,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('{offering}/announcements/{announcement}', [FacultyClassController::class, 'updateAnnouncement'])->name('announcements.update');
         Route::post('{offering}/comments/{comment}/reply', [FacultyClassController::class, 'reply'])->middleware('throttle:30,1')->name('comments.reply');
         Route::post('{offering}/attendance', [FacultyAttendanceController::class, 'store'])->middleware('throttle:30,1')->name('attendance.store');
+        Route::post('{offering}/attendance/qr', [AttendanceQrController::class, 'start'])->middleware('throttle:10,1')->name('attendance.qr.start');
+        Route::get('{offering}/attendance/qr', [AttendanceQrController::class, 'challenge'])->middleware('throttle:120,1')->name('attendance.qr.challenge');
+        Route::delete('{offering}/attendance/qr', [AttendanceQrController::class, 'close'])->middleware('throttle:10,1')->name('attendance.qr.close');
+        Route::post('{offering}/attendance/qr-checkins', [AttendanceQrController::class, 'scanStudent'])->middleware('throttle:120,1')->name('attendance.qr.scan');
+        Route::patch('{offering}/attendance-corrections/{correction}', [AttendanceCorrectionController::class, 'review'])->middleware('throttle:30,1')->name('attendance-corrections.review');
     });
     Route::get('faculty/grades', [FacultyClassController::class, 'gradebook'])
         ->middleware('can:faculty.view')->name('faculty.grades');
@@ -149,7 +175,11 @@ Route::middleware(['auth', 'verified', 'can:student-portal.view'])->group(functi
     Route::get('student/profile', StudentPortalController::class)->name('student.profile');
     Route::get('student/subjects', StudentPortalController::class)->name('student.subjects');
     Route::get('student/subjects/{offering}', [StudentSubjectController::class, 'show'])->name('student.subjects.show');
+    Route::post('student/attendance/{record}/correction-requests', [AttendanceCorrectionController::class, 'store'])->middleware('throttle:10,1')->name('student.attendance-corrections.store');
     Route::get('student/classmates', StudentClassmateController::class)->name('student.classmates');
+    Route::get('student/attendance', StudentAttendanceController::class)->name('student.attendance');
+    Route::get('student/attendance/open-sessions', [StudentAttendanceController::class, 'openQrSessions'])->middleware('throttle:60,1')->name('student.attendance.open-sessions');
+    Route::post('student/subjects/{offering}/attendance/check-in', [AttendanceQrController::class, 'selfCheckIn'])->middleware('throttle:10,1')->name('student.attendance.self-check-in');
     Route::get('student/classmates/{student}/photo', [ProfilePhotoController::class, 'showClassmate'])->name('student.classmates.photo');
     Route::post('student/announcements/{announcement}/comments', [StudentSubjectController::class, 'comment'])->middleware('throttle:30,1')->name('student.announcements.comments.store');
     Route::post('student/announcements/{announcement}/reaction', [CourseAnnouncementReactionController::class, 'toggle'])->middleware('throttle:60,1')->name('student.announcements.reaction');

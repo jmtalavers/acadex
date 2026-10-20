@@ -25,7 +25,7 @@ class StudentSubjectController extends Controller
             ->where('student_id', $student->id)->where('course_offering_id', $offering)->where('status', 'enrolled')->firstOrFail();
         $class = $enrollment->offering;
         abort_if($class === null, 404);
-        $attendanceRecords = AttendanceRecord::query()->where('enrollment_id', $enrollment->id)->orderByDesc('attendance_date')->get();
+        $attendanceRecords = AttendanceRecord::query()->with(['correctionRequests' => fn ($query) => $query->latest()])->where('enrollment_id', $enrollment->id)->orderByDesc('attendance_date')->get();
 
         $announcements = CourseAnnouncement::query()->with(['faculty.user', 'comments.user', 'reactions', 'images'])
             ->where('course_offering_id', $class->id)->whereNotNull('published_at')->where('published_at', '<=', now())
@@ -70,9 +70,17 @@ class StudentSubjectController extends Controller
                 'late' => $attendanceRecords->where('status', 'late')->count(),
                 'excused' => $attendanceRecords->where('status', 'excused')->count(),
                 'records' => $attendanceRecords->take(20)->map(fn (AttendanceRecord $record): array => [
+                    'id' => $record->id,
                     'date' => Carbon::parse($record->attendance_date)->format('M j, Y'),
                     'status' => $record->status,
                     'note' => $record->note,
+                    'correctionRequest' => ($correction = $record->correctionRequests->first()) ? [
+                        'id' => $correction->id,
+                        'status' => $correction->status,
+                        'requestedStatus' => $correction->requested_status,
+                        'reason' => $correction->reason,
+                        'reviewNote' => $correction->review_note,
+                    ] : null,
                 ])->values()->all(),
             ],
         ]);

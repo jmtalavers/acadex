@@ -15,8 +15,11 @@ use App\Models\Program;
 use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\StudentApplication;
+use App\Models\StudentCharge;
+use App\Models\StudentPayment;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,6 +32,9 @@ class WorkspaceController extends Controller
         $applications = StudentApplication::query()->where('status', 'pending')->count();
         $submittedGrades = CourseOffering::query()->where('grade_submission_status', 'submitted')->count();
         $unassignedOfferings = $termId === null ? 0 : CourseOffering::query()->where('academic_term_id', $termId)->whereNull('faculty_id')->count();
+        $balanceQuery = "COALESCE(SUM(student_charges.amount - COALESCE((SELECT SUM(amount) FROM student_payments WHERE student_payments.student_charge_id = student_charges.id AND student_payments.status = 'issued'), 0)), 0)";
+        $accountingBalance = (float) DB::table('student_charges')->selectRaw($balanceQuery.' as total')->value('total');
+        $overdueBalance = (float) DB::table('student_charges')->whereNotNull('due_on')->whereDate('due_on', '<', today())->selectRaw($balanceQuery.' as total')->value('total');
         $quickViews = match ($request->route('portal')) {
             'admin' => $user->hasRole(Role::SuperAdministrator) ? [
                 ['title' => 'User accounts', 'value' => User::query()->count(), 'description' => 'Accounts across all roles', 'icon' => 'users'],
@@ -49,8 +55,10 @@ class WorkspaceController extends Controller
                 ['title' => 'Grade sheets to review', 'value' => $submittedGrades, 'description' => 'Forwarded by faculty', 'icon' => 'clipboard'],
             ],
             'accounting' => [
-                ['title' => 'Active students', 'value' => Student::query()->where('status', 'active')->count(), 'description' => 'Current student records', 'icon' => 'graduation'],
-                ['title' => 'Current enrollments', 'value' => $termId === null ? 0 : Enrollment::query()->where('status', 'enrolled')->whereHas('offering', fn ($query) => $query->where('academic_term_id', $termId))->count(), 'description' => 'Enrollment records this term', 'icon' => 'book'],
+                ['title' => 'Outstanding balance', 'value' => 'PHP '.number_format($accountingBalance, 2), 'description' => 'Across all student ledgers', 'icon' => 'clipboard'],
+                ['title' => 'Overdue balance', 'value' => 'PHP '.number_format($overdueBalance, 2), 'description' => 'Charges past their due date', 'icon' => 'clipboard'],
+                ['title' => 'Collected this month', 'value' => 'PHP '.number_format((float) StudentPayment::query()->where('status', 'issued')->whereBetween('received_on', [now()->startOfMonth()->toDateString(), today()->toDateString()])->sum('amount'), 2), 'description' => 'Payments recorded this month', 'icon' => 'book'],
+                ['title' => 'Open student bills', 'value' => StudentCharge::query()->whereRaw("amount > (SELECT COALESCE(SUM(amount), 0) FROM student_payments WHERE student_payments.student_charge_id = student_charges.id AND student_payments.status = 'issued')")->count(), 'description' => 'Unpaid or partly paid charges', 'icon' => 'users'],
             ],
             'department' => $this->departmentViews($user, $termId),
             'faculty' => $this->facultyViews($user, $termId),
@@ -73,8 +81,9 @@ class WorkspaceController extends Controller
                 ['title' => 'Academic setup', 'description' => 'Assign students to sections and subjects', 'href' => '/admin/academic'],
                 ['title' => 'Grade submissions', 'description' => 'Approve and publish grades', 'href' => '/registrar/grade-submissions'],
             ],
-            // Accounting has no billing workflow yet, so avoid linking to registrar-only records.
-            'accounting' => [],
+            'accounting' => [
+                ['title' => 'Open finance ledger', 'description' => 'Manage fees, student bills, and payments', 'href' => '/accounting/ledger'],
+            ],
             'department' => [
                 ['title' => 'Teaching assignments', 'description' => 'Review loads across your departments', 'href' => '/department/assignments'],
             ],
@@ -89,7 +98,7 @@ class WorkspaceController extends Controller
             'portal' => $request->route('portal'),
             'quickViews' => $quickViews,
             'quickLinks' => $quickLinks,
-            'financeNotice' => $request->route('portal') === 'accounting' ? 'Billing and payment records are not set up in Acadex yet; these figures show student and enrollment context only.' : null,
+            'financeNotice' => null,
             'registrationEnabled' => $request->user()->can('settings.manage') ? SchoolSetting::registrationEnabled() : null,
             'announcements' => CampusAnnouncement::query()->with('images')->whereNotNull('published_at')->where('published_at', '<=', now())
                 ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))

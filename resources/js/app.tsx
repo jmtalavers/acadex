@@ -18,6 +18,8 @@ void createInertiaApp({
             case name === 'welcome':
             case name.startsWith('errors/'):
                 return null;
+            case name === 'accounting/receipt':
+                return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):

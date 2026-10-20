@@ -57,19 +57,29 @@ export function StatCard({
     value,
     description,
     icon: Icon,
+    tone = 'neutral',
 }: {
     title: string;
     value: number | string;
     description?: string;
     icon?: LucideIcon;
+    tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 }) {
+    const tones = {
+        neutral: { card: 'border-border bg-card', value: 'text-foreground', icon: 'text-muted-foreground' },
+        info: { card: 'border-blue-200 bg-blue-50/70 dark:border-blue-900 dark:bg-blue-950/30', value: 'text-blue-900 dark:text-blue-100', icon: 'text-blue-700 dark:text-blue-300' },
+        success: { card: 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30', value: 'text-emerald-900 dark:text-emerald-100', icon: 'text-emerald-700 dark:text-emerald-300' },
+        warning: { card: 'border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/30', value: 'text-amber-950 dark:text-amber-100', icon: 'text-amber-700 dark:text-amber-300' },
+        danger: { card: 'border-rose-200 bg-rose-50/70 dark:border-rose-900 dark:bg-rose-950/30', value: 'text-rose-900 dark:text-rose-100', icon: 'text-rose-700 dark:text-rose-300' },
+    }[tone];
+
     return (
-        <section className="rounded-xl border bg-card p-5 shadow-sm">
+        <section className={`rounded-xl border p-5 shadow-sm ${tones.card}`}>
             <div className="flex items-center justify-between">
                 <h2 className="text-sm text-muted-foreground">{title}</h2>
-                {Icon && <Icon className="size-4 text-primary" />}
+                {Icon && <Icon className={`size-4 ${tones.icon}`} />}
             </div>
-            <p className="mt-4 text-3xl font-semibold tabular-nums">{value}</p>
+            <p className={`mt-4 text-3xl font-semibold tabular-nums ${tones.value}`}>{value}</p>
             {description && (
                 <p className="mt-2 text-xs text-muted-foreground">
                     {description}

@@ -11,6 +11,9 @@ import {
     School,
     ClipboardList,
     UsersRound,
+    WalletCards,
+    ReceiptText,
+    CalendarCheck2,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -49,10 +52,16 @@ const mainNavItems: NavItem[] = [
         icon: UsersRound,
     },
     {
+        title: 'My attendance',
+        href: '/student/attendance',
+        icon: CalendarCheck2,
+    },
+    {
         title: 'My grades',
         href: '/student/grades',
         icon: GraduationCap,
     },
+    { title: 'My finances', href: '/student/finance', icon: WalletCards },
     {
         title: 'Announcements',
         href: '/student/announcements',
@@ -99,10 +108,34 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        ...(auth.roles.some((role) => ['registrar', 'school_administrator'].includes(role.value))
+        ...(auth.permissions.includes('accounting.view')
             ? [
-                  { title: 'Student applications', href: '/registrar/student-applications', icon: ClipboardList },
-                  { title: 'Grade submissions', href: '/registrar/grade-submissions', icon: GraduationCap },
+                  {
+                      title: 'Finance ledger',
+                      href: '/accounting/ledger',
+                      icon: WalletCards,
+                  },
+                  {
+                      title: 'OR management',
+                      href: '/accounting/receipt-management',
+                      icon: ReceiptText,
+                  },
+              ]
+            : []),
+        ...(auth.roles.some((role) =>
+            ['registrar', 'school_administrator'].includes(role.value),
+        )
+            ? [
+                  {
+                      title: 'Student applications',
+                      href: '/registrar/student-applications',
+                      icon: ClipboardList,
+                  },
+                  {
+                      title: 'Grade submissions',
+                      href: '/registrar/grade-submissions',
+                      icon: GraduationCap,
+                  },
               ]
             : []),
         ...(auth.permissions.includes('settings.manage')

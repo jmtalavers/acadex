@@ -18,7 +18,7 @@ class RoleDashboardTest extends TestCase
             Role::SuperAdministrator->value => ['admin', 'User accounts'],
             Role::SchoolAdministrator->value => ['admin', 'Faculty proposals', 1],
             Role::Registrar->value => ['registrar', 'Pending applications', 1],
-            Role::AccountingStaff->value => ['accounting', 'Current enrollments', 1],
+            Role::AccountingStaff->value => ['accounting', 'Outstanding balance'],
             Role::DepartmentHead->value => ['department', 'Departments'],
             Role::Faculty->value => ['faculty', 'Assigned subjects'],
         ];
@@ -37,15 +37,15 @@ class RoleDashboardTest extends TestCase
         }
     }
 
-    public function test_accounting_dashboard_does_not_link_to_restricted_academic_records(): void
+    public function test_accounting_dashboard_links_to_its_finance_ledger(): void
     {
         $user = User::factory()->create();
         $user->syncRoles([Role::AccountingStaff]);
 
         $this->actingAs($user)->get('/accounting')->assertInertia(fn (Assert $page) => $page
             ->component('workspace')
-            ->has('quickLinks', 0)
-            ->where('financeNotice', fn ($notice) => str_contains($notice, 'not set up'))
+            ->where('quickLinks.0.href', '/accounting/ledger')
+            ->where('financeNotice', null)
         );
     }
 }

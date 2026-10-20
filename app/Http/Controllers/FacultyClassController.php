@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Models\AttendanceCorrectionRequest;
+use App\Models\AttendanceQrSession;
 use App\Models\AttendanceRecord;
 use App\Models\AuditLog;
 use App\Models\CourseAnnouncement;
@@ -69,14 +71,29 @@ class FacultyClassController extends Controller
             'comments' => $post->comments->map(fn (CourseAnnouncementComment $comment): array => ['id' => $comment->id, 'parent_id' => $comment->parent_id, 'is_faculty' => $comment->user?->hasRole(Role::Faculty) ?? false, 'name' => $comment->user->name ?? 'User', 'body' => $comment->body, 'created_at' => $comment->created_at?->timezone('Asia/Manila')->format('M j, Y · g:i A')])->all(),
             'reaction_counts' => $post->reactions->countBy('reaction')->all(),
         ])->all();
-        $today = now()->toDateString();
+        $attendanceDate = $request->validate(['attendance_date' => ['nullable', 'date', 'before_or_equal:today']])['attendance_date'] ?? now()->toDateString();
         $enrollments = Enrollment::query()->with('student.user')->where('course_offering_id', $class->id)->whereIn('status', ['enrolled', 'completed'])->orderBy('student_id')->get();
-        $attendance = AttendanceRecord::query()->whereIn('enrollment_id', $enrollments->pluck('id'))->whereDate('attendance_date', $today)->get()->keyBy('enrollment_id');
+        $attendance = AttendanceRecord::query()->whereIn('enrollment_id', $enrollments->pluck('id'))->whereDate('attendance_date', $attendanceDate)->get()->keyBy('enrollment_id');
+        $correctionRequests = AttendanceCorrectionRequest::query()
+            ->with(['requester', 'attendanceRecord.enrollment.student.user'])
+            ->where('status', 'pending')
+            ->whereHas('attendanceRecord.enrollment', fn ($query) => $query->where('course_offering_id', $class->id))
+            ->latest()->get()->map(fn (AttendanceCorrectionRequest $correction): array => [
+                'id' => $correction->id,
+                'student' => $correction->attendanceRecord->enrollment->student->user->name,
+                'student_number' => $correction->attendanceRecord->enrollment->student->student_number,
+                'date' => $correction->attendanceRecord->attendance_date->format('M j, Y'),
+                'current_status' => $correction->attendanceRecord->status,
+                'requested_status' => $correction->requested_status,
+                'reason' => $correction->reason,
+            ])->all();
 
-        return Inertia::render('faculty/class-roster', ['class' => ['id' => $class->id, 'course' => $class->course?->code.' · '.$class->course?->title, 'section' => $class->section, 'term' => $class->academicTerm?->name], 'attendanceDate' => $today, 'announcements' => $posts, 'students' => $enrollments->map(function (Enrollment $enrollment) use ($attendance): array {
+        $qrSessionOpen = AttendanceQrSession::query()->where('course_offering_id', $class->id)->whereDate('attendance_date', now()->toDateString())->whereNull('closed_at')->exists();
+
+        return Inertia::render('faculty/class-roster', ['class' => ['id' => $class->id, 'course' => $class->course?->code.' · '.$class->course?->title, 'section' => $class->section, 'term' => $class->academicTerm?->name], 'attendanceDate' => $attendanceDate, 'qrSessionOpen' => $qrSessionOpen, 'correctionRequests' => $correctionRequests, 'announcements' => $posts, 'students' => $enrollments->map(function (Enrollment $enrollment) use ($attendance): array {
             $record = $attendance->get($enrollment->id);
 
-            return ['id' => $enrollment->id, 'student_id' => $enrollment->student_id, 'student_number' => $enrollment->student?->student_number, 'name' => $enrollment->student?->user?->name, 'grade' => $enrollment->final_grade, 'attendance_eligible' => $enrollment->status === 'enrolled', 'attendance' => $record === null ? 'present' : $record->status, 'attendance_note' => $record?->note];
+            return ['id' => $enrollment->id, 'student_id' => $enrollment->student_id, 'student_number' => $enrollment->student?->student_number, 'name' => $enrollment->student?->user?->name, 'grade' => $enrollment->final_grade, 'attendance_eligible' => $enrollment->status === 'enrolled', 'attendance' => $record?->status, 'attendance_note' => $record?->note];
         })->all()]);
     }
 

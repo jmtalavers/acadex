@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AttendanceQrSession;
 use App\Models\AttendanceRecord;
 use App\Models\AuditLog;
 use App\Models\CourseOffering;
@@ -18,6 +19,7 @@ class FacultyAttendanceController extends Controller
     {
         $faculty = Faculty::query()->where('user_id', $request->user()->id)->firstOrFail();
         $class = CourseOffering::query()->where('faculty_id', $faculty->id)->findOrFail($offering);
+        abort_if(AttendanceQrSession::query()->where('course_offering_id', $class->id)->whereDate('attendance_date', now()->toDateString())->whereNull('closed_at')->where('expires_at', '>', now())->exists(), 422, 'Close the active QR check-in before recording attendance manually.');
         $data = $request->validate([
             'attendance_date' => ['required', 'date', 'before_or_equal:today'],
             'attendance' => ['required', 'array', 'min:1'],
@@ -28,6 +30,8 @@ class FacultyAttendanceController extends Controller
         $enrollments = Enrollment::query()->where('course_offering_id', $class->id)->where('status', 'enrolled')
             ->whereIn('id', array_keys($data['attendance']))->pluck('id')->all();
         abort_if(count($enrollments) !== count($data['attendance']), 422, 'Attendance can only be recorded for students enrolled in this class.');
+        $enrolledCount = Enrollment::query()->where('course_offering_id', $class->id)->where('status', 'enrolled')->count();
+        abort_if(count($enrollments) !== $enrolledCount, 422, 'Mark every enrolled student before saving attendance.');
 
         DB::transaction(function () use ($data, $enrollments, $request, $class): void {
             foreach ($enrollments as $enrollmentId) {

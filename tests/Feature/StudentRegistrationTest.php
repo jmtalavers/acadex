@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\AcademicTerm;
+use App\Models\AttendanceCorrectionRequest;
+use App\Models\AttendanceRecord;
 use App\Models\College;
 use App\Models\Course;
 use App\Models\CourseOffering;
@@ -105,13 +107,85 @@ class StudentRegistrationTest extends TestCase
         $this->assertDatabaseHas('attendance_records', ['enrollment_id' => $enrollment->id, 'status' => 'late', 'marked_by' => $facultyUser->id]);
 
         $this->actingAs($student->user)->get("/student/subjects/{$offering->id}")
-            ->assertInertia(fn ($page) => $page->where('attendance.total', 1)->where('attendance.late', 1)->where('attendance.records.0.status', 'late'));
+            ->assertInertia(fn ($page) => $page->where('attendance.total', 1)->where('attendance.late', 1)->where('attendance.records.0.status', 'late')->where('attendance.records.0.correctionRequest', null));
+        $this->get('/student/attendance')->assertInertia(fn ($page) => $page->component('student/attendance')->where('subjects.0.late', 1)->where('subjects.0.total', 1));
+
+        $this->post('/student/attendance/'.AttendanceRecord::query()->value('id').'/correction-requests', ['requested_status' => 'present', 'reason' => 'I was present during class.'])->assertRedirect();
+        $this->actingAs($facultyUser)->get("/faculty/classes/{$offering->id}")->assertInertia(fn ($page) => $page->has('correctionRequests', 1)->where('correctionRequests.0.requested_status', 'present'));
+        $requestId = (int) AttendanceCorrectionRequest::query()->value('id');
+        $this->actingAs($facultyUser)->patch("/faculty/classes/{$offering->id}/attendance-corrections/{$requestId}", ['decision' => 'approved'])->assertRedirect();
+        $this->assertDatabaseHas('attendance_records', ['enrollment_id' => $enrollment->id, 'status' => 'present']);
+        $this->assertDatabaseHas('attendance_correction_requests', ['id' => $requestId, 'status' => 'approved', 'reviewed_by' => $facultyUser->id]);
+        $this->actingAs($student->user)->get("/student/subjects/{$offering->id}")
+            ->assertInertia(fn ($page) => $page->where('attendance.records.0.status', 'present')->where('attendance.records.0.correctionRequest.status', 'approved'));
 
         $otherFacultyUser = User::factory()->create();
         $otherFacultyUser->assignRole(Role::Faculty);
         $this->actingAs($otherFacultyUser)->post("/faculty/classes/{$offering->id}/attendance", [
             'attendance_date' => now()->toDateString(), 'attendance' => [$enrollment->id => 'absent'],
         ])->assertNotFound();
+    }
+
+    public function test_each_student_has_a_static_qr_used_by_faculty_to_record_attendance(): void
+    {
+        [$student, $offering] = $this->fixture();
+        $student->user->assignRole(Role::Student);
+        $facultyUser = User::factory()->create();
+        $facultyUser->assignRole(Role::Faculty);
+        $faculty = Faculty::query()->create(['user_id' => $facultyUser->id, 'department_id' => Department::query()->firstOrFail()->id, 'employee_number' => 'QR-'.$facultyUser->id, 'employment_status' => 'active']);
+        $offering->update(['faculty_id' => $faculty->id]);
+        $enrolled = Enrollment::query()->create(['student_id' => $student->id, 'course_offering_id' => $offering->id, 'status' => 'enrolled']);
+        $otherUser = User::factory()->create();
+        $otherStudent = Student::query()->create(['user_id' => $otherUser->id, 'program_id' => $student->program_id, 'student_number' => 'QR-'.$otherUser->id, 'year_level' => 1, 'status' => 'active']);
+        $notCheckedIn = Enrollment::query()->create(['student_id' => $otherStudent->id, 'course_offering_id' => $offering->id, 'status' => 'enrolled']);
+
+        $student->user->assignRole(Role::Student);
+        $studentQr = $student->attendance_qr_code;
+        $this->actingAs($student->user)->get('/student/attendance')->assertInertia(fn ($page) => $page->where('attendanceQrCode', $studentQr));
+
+        $this->actingAs($facultyUser)->post("/faculty/classes/{$offering->id}/attendance/qr")->assertRedirect();
+        $this->post("/faculty/classes/{$offering->id}/attendance/qr-checkins", ['qr_code' => $studentQr])->assertRedirect();
+        $this->assertDatabaseHas('attendance_records', ['enrollment_id' => $enrolled->id, 'status' => 'present', 'marked_by' => $facultyUser->id]);
+        $this->post("/faculty/classes/{$offering->id}/attendance/qr-checkins", ['qr_code' => $studentQr])->assertRedirect();
+        $this->assertDatabaseCount('attendance_records', 1);
+
+        $this->actingAs($facultyUser)->delete("/faculty/classes/{$offering->id}/attendance/qr")->assertRedirect();
+        $this->assertDatabaseHas('attendance_records', ['enrollment_id' => $notCheckedIn->id, 'status' => 'absent']);
+        $this->assertDatabaseHas('attendance_qr_sessions', ['course_offering_id' => $offering->id]);
+        $this->assertNotSame($studentQr, $otherStudent->attendance_qr_code);
+    }
+
+    public function test_student_can_use_their_reusable_qr_to_check_in_to_an_open_subject(): void
+    {
+        [$student, $offering] = $this->fixture();
+        $student->user->assignRole(Role::Student);
+        $enrollment = Enrollment::query()->create(['student_id' => $student->id, 'course_offering_id' => $offering->id, 'status' => 'enrolled']);
+        $facultyUser = Faculty::query()->findOrFail($offering->faculty_id)->user;
+
+        $this->actingAs($facultyUser)->post("/faculty/classes/{$offering->id}/attendance/qr")->assertRedirect();
+        $this->actingAs($student->user)->post("/student/subjects/{$offering->id}/attendance/check-in", ['qr_code' => $student->attendance_qr_code])->assertRedirect();
+
+        $this->assertDatabaseHas('attendance_records', ['enrollment_id' => $enrollment->id, 'status' => 'present', 'marked_by' => $student->user_id]);
+        $this->post("/student/subjects/{$offering->id}/attendance/check-in", ['qr_code' => $student->attendance_qr_code])->assertRedirect();
+        $this->assertDatabaseCount('attendance_records', 1);
+    }
+
+    public function test_faculty_gets_a_friendly_message_when_attendance_was_already_recorded(): void
+    {
+        [$student, $offering] = $this->fixture();
+        $enrollment = Enrollment::query()->create(['student_id' => $student->id, 'course_offering_id' => $offering->id, 'status' => 'enrolled']);
+        $facultyUser = Faculty::query()->findOrFail($offering->faculty_id)->user;
+        AttendanceRecord::query()->create([
+            'enrollment_id' => $enrollment->id,
+            'attendance_date' => now()->toDateString(),
+            'status' => 'present',
+            'marked_by' => $facultyUser->id,
+        ]);
+
+        $this->actingAs($facultyUser)->post("/faculty/classes/{$offering->id}/attendance/qr")
+            ->assertRedirect()
+            ->assertSessionHas('inertia.flash_data.toast.type', 'error');
+        $this->assertDatabaseCount('attendance_qr_sessions', 0);
     }
 
     /** @return array{Student, CourseOffering} */
