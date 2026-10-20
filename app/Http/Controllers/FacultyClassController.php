@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\SubjectActivityNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -35,6 +36,8 @@ class FacultyClassController extends Controller
             'course' => $class->course?->code.' · '.$class->course?->title,
             'section' => $class->section,
             'term' => $class->academicTerm?->name,
+            'grade_status' => $class->grade_submission_status,
+            'grade_review_note' => $class->grade_review_note,
             'students' => $class->enrollments->map(fn (Enrollment $enrollment): array => [
                 'id' => $enrollment->id,
                 'student_number' => $enrollment->student?->student_number,
@@ -77,15 +80,59 @@ class FacultyClassController extends Controller
         })->all()]);
     }
 
-    public function grade(Request $request, int $offering, int $enrollment): RedirectResponse
+    public function saveGrades(Request $request, int $offering): RedirectResponse
     {
         $class = $this->assignedClass($request, $offering);
-        $data = $request->validate(['final_grade' => ['required', 'string', Rule::in(['1.00', '1.25', '1.50', '1.75', '2.00', '2.25', '2.50', '2.75', '3.00', '4.00', '5.00', 'INC', 'DRP'])]]);
-        $record = Enrollment::query()->where('course_offering_id', $class->id)->whereIn('status', ['enrolled', 'completed'])->findOrFail($enrollment);
-        $record->update(['final_grade' => $data['final_grade'], 'grade_published_at' => null, 'grade_updated_by' => $request->user()->id, 'grade_updated_at' => now()]);
-        AuditLog::record($request->user(), 'faculty.grade_updated', 'enrollment', 'Faculty updated a class grade.', ['enrollment_id' => $record->id, 'offering_id' => $class->id]);
+        $this->persistGradeSheet($request, $class, false);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'All grades for this subject have been saved as a draft.']);
 
-        return back()->with('success', 'Grade saved. Students can see it after the Registrar publishes grades.');
+        return back();
+    }
+
+    public function submitGrades(Request $request, int $offering): RedirectResponse
+    {
+        $class = $this->assignedClass($request, $offering);
+        $this->persistGradeSheet($request, $class, true);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Grades forwarded to the Registrar for review.']);
+
+        return back();
+    }
+
+    private function persistGradeSheet(Request $request, CourseOffering $class, bool $forward): void
+    {
+        $allowedGrades = ['1.00', '1.25', '1.50', '1.75', '2.00', '2.25', '2.50', '2.75', '3.00', '4.00', '5.00', 'INC', 'DRP'];
+        $data = $request->validate([
+            'grades' => ['required', 'array', 'min:1', 'max:500'],
+            'grades.*.enrollment_id' => ['required', 'integer', 'distinct'],
+            'grades.*.final_grade' => ['nullable', 'string', Rule::in($allowedGrades)],
+        ]);
+        DB::transaction(function () use ($request, $class, $data, $forward): void {
+            $lockedClass = CourseOffering::query()->lockForUpdate()->findOrFail($class->id);
+            if (! in_array($lockedClass->grade_submission_status, ['draft', 'returned'], true)) {
+                throw ValidationException::withMessages(['grades' => 'This grade sheet is already with the Registrar or has been approved.']);
+            }
+            $roster = Enrollment::query()->where('course_offering_id', $class->id)->whereIn('status', ['enrolled', 'completed'])->lockForUpdate()->get()->keyBy('id');
+            $submitted = collect($data['grades'])->keyBy(fn (array $grade): int => (int) $grade['enrollment_id']);
+            if ($roster->isEmpty() || $submitted->keys()->sort()->values()->all() !== $roster->keys()->sort()->values()->all()) {
+                throw ValidationException::withMessages(['grades' => 'The grade sheet must include every student currently on this subject roster. Refresh the page and try again.']);
+            }
+            foreach ($roster as $id => $enrollment) {
+                $grade = $submitted->get($id)['final_grade'] ?? null;
+                if ($forward && $grade === null) {
+                    throw ValidationException::withMessages(['grades' => 'Enter a grade for every student before forwarding this grade sheet to the Registrar.']);
+                }
+                $enrollment->update(['final_grade' => $grade, 'grade_published_at' => null, 'grade_updated_by' => $request->user()->id, 'grade_updated_at' => now()]);
+            }
+            $lockedClass->update([
+                'grade_submission_status' => $forward ? 'submitted' : ($lockedClass->grade_submission_status === 'returned' ? 'returned' : 'draft'),
+                'grade_submitted_at' => $forward ? now() : $lockedClass->grade_submitted_at,
+                'grade_submitted_by' => $forward ? $request->user()->id : $lockedClass->grade_submitted_by,
+                'grade_review_note' => $forward ? null : $lockedClass->grade_review_note,
+            ]);
+            AuditLog::record($request->user(), $forward ? 'faculty.grade_sheet_submitted' : 'faculty.grade_sheet_saved', 'course_offering', $forward ? 'Faculty forwarded a complete subject grade sheet to the Registrar.' : 'Faculty saved a subject grade sheet draft.', [
+                'offering_id' => $class->id, 'grade_count' => $roster->count(),
+            ]);
+        });
     }
 
     public function announcement(Request $request, int $offering): RedirectResponse

@@ -22,6 +22,11 @@ class EnforceAccountAccess
             return $this->reject($request);
         }
 
+        if ($request->user() && $request->user()->studentApplication()->whereIn('status', ['pending', 'rejected'])->exists()
+            && ! $request->routeIs('student.application-status', 'verification.*', 'logout', 'password.*')) {
+            return redirect()->route('student.application-status');
+        }
+
         if ($request->user() && $request->routeIs('verification.notice') && EmailVerification::bypassed()) {
             return redirect()->route('dashboard');
         }

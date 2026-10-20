@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -55,14 +56,14 @@ class CampusAnnouncementController extends Controller
                 'expires_at' => Carbon::parse($data['ends_at'], 'UTC'),
             ]);
             $this->storeImages($post, $request);
-            AuditLog::record($request->user(), 'campus.announcement_published', 'announcement', 'School Administrator scheduled a campus-wide announcement.', ['announcement_id' => $post->id, 'starts_at' => $post->published_at, 'ends_at' => $post->expires_at]);
+            AuditLog::record($request->user(), 'campus.announcement_published', 'announcement', 'School Administrator scheduled an Acadex-wide announcement.', ['announcement_id' => $post->id, 'starts_at' => $post->published_at, 'ends_at' => $post->expires_at]);
 
             return $post;
         });
 
         $notifier->handle($announcement);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $announcement->published_at->isFuture() ? 'Campus announcement scheduled. It will appear at its start time.' : 'Campus announcement published for all portal users.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $announcement->published_at->isFuture() ? 'Acadex announcement scheduled. It will appear at its start time.' : 'Acadex announcement published for all portal users.']);
 
         return back();
     }
@@ -95,13 +96,32 @@ class CampusAnnouncementController extends Controller
             ...$attributes,
         ]);
         $this->storeImages($announcement, $request);
-        AuditLog::record($request->user(), 'campus.announcement_updated', 'announcement', 'School Administrator updated a campus-wide announcement.', [
+        AuditLog::record($request->user(), 'campus.announcement_updated', 'announcement', 'School Administrator updated an Acadex-wide announcement.', [
             'announcement_id' => $announcement->id, 'before' => $before,
             'after' => $announcement->only(['title', 'body', 'category', 'published_at', 'expires_at']),
         ]);
         $notifier->handle($announcement);
 
-        return back()->with('success', 'Campus announcement updated.');
+        return back()->with('success', 'Acadex announcement updated.');
+    }
+
+    public function destroy(Request $request, CampusAnnouncement $announcement): RedirectResponse
+    {
+        $imagePaths = $announcement->images()->pluck('path')->all();
+        $deletedAnnouncement = $announcement->only(['id', 'title', 'category', 'published_at', 'expires_at']);
+
+        DB::transaction(function () use ($request, $announcement, $imagePaths, $deletedAnnouncement): void {
+            AuditLog::record($request->user(), 'campus.announcement_deleted', 'announcement', 'School Administrator deleted an Acadex-wide announcement.', [
+                'announcement' => $deletedAnnouncement,
+                'image_count' => count($imagePaths),
+            ]);
+            $announcement->delete();
+        });
+
+        Storage::disk('local')->delete($imagePaths);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Acadex announcement deleted.']);
+
+        return back();
     }
 
     private function validatePost(Request $request, bool $creating = true): array

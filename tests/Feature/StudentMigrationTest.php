@@ -32,20 +32,20 @@ class StudentMigrationTest extends TestCase
 
         $template = $this->actingAs($registrar)->get('/admin/academic/students/template')
             ->assertOk()
-            ->assertDownload('campusone-student-import-template.xlsx');
-        $path = tempnam(sys_get_temp_dir(), 'campusone-template-');
+            ->assertDownload('acadex-student-import-template.xlsx');
+        $path = tempnam(sys_get_temp_dir(), 'acadex-template-');
         file_put_contents($path, $template->streamedContent());
         $downloaded = (new \PhpOffice\PhpSpreadsheet\Reader\Xlsx)->load($path);
         unlink($path);
         $studentsSheet = $downloaded->getSheetByName('Students');
         $this->assertNotNull($studentsSheet);
-        $this->assertSame('CAMPUSONE  |  STUDENT MIGRATION', $studentsSheet->getCell('A1')->getValue());
+        $this->assertSame('ACADEX  |  STUDENT MIGRATION', $studentsSheet->getCell('A1')->getValue());
         $this->assertSame(StudentSpreadsheet::TEMPLATE_HEADERS, array_values($studentsSheet->rangeToArray('A4:I4')[0]));
         $this->assertSame(DataValidation::TYPE_LIST, $studentsSheet->getCell('G5')->getDataValidation()->getType());
         $this->assertSame(DataValidation::TYPE_LIST, $studentsSheet->getCell('H5')->getDataValidation()->getType());
         $this->get('/admin/academic/students/export')
             ->assertOk()
-            ->assertDownload('campusone-students.xlsx');
+            ->assertDownload('acadex-students.xlsx');
     }
 
     public function test_registrar_can_import_students_and_accounts_are_forced_to_change_temporary_password(): void
@@ -151,7 +151,7 @@ class StudentMigrationTest extends TestCase
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Students');
         if ($friendlyHeaders) {
-            $sheet->setCellValue('A1', 'CAMPUSONE  |  STUDENT MIGRATION');
+            $sheet->setCellValue('A1', 'ACADEX  |  STUDENT MIGRATION');
             $sheet->setCellValue('A2', 'Enter one student per row below.');
             $sheet->setCellValue('A3', 'Keep the headers unchanged.');
             $sheet->fromArray(['Student Name', 'Email Address', 'Student Number', 'Program Code', 'Curriculum Code (optional)', 'Admission Date (YYYY-MM-DD)', 'Year Level (1-10)', 'Status', 'Section (optional)'], null, 'A4');
@@ -161,7 +161,7 @@ class StudentMigrationTest extends TestCase
         foreach ($students as $index => $row) {
             $sheet->fromArray($row, null, 'A'.($index + ($friendlyHeaders ? 5 : 2)));
         }
-        $path = tempnam(sys_get_temp_dir(), 'campusone-students-');
+        $path = tempnam(sys_get_temp_dir(), 'acadex-students-');
         (new Xlsx($spreadsheet))->save($path);
         $content = file_get_contents($path);
         unlink($path);

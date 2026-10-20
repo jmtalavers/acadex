@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\AuditLog;
+use App\Models\College;
+use App\Models\Department;
+use App\Models\Program;
 use App\Models\SchoolSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,8 +74,12 @@ class AccessControlTest extends TestCase
     public function test_public_registration_cannot_assign_roles_or_activation_fields(): void
     {
         SchoolSetting::query()->whereKey(1)->update(['registration_enabled' => true]);
+        $college = College::query()->create(['code' => 'CCIS', 'name' => 'Computing', 'status' => 'active']);
+        $department = Department::query()->create(['college_id' => $college->id, 'code' => 'IT', 'name' => 'IT', 'status' => 'active']);
+        $program = Program::query()->create(['department_id' => $department->id, 'code' => 'BSIT', 'name' => 'BSIT', 'status' => 'active']);
         $this->post('/register', [
             'name' => 'Student', 'email' => 'student@example.test', 'password' => 'password', 'password_confirmation' => 'password',
+            'requested_program_id' => $program->id, 'entry_type' => 'first_year', 'requested_year_level' => 1,
             'roles' => ['super_administrator'], 'is_active' => false, 'email_verified_at' => now(),
         ])->assertRedirect('/dashboard');
         $user = User::query()->sole();

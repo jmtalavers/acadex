@@ -53,7 +53,7 @@ export default function Workspace({
                 <PageHeader
                     eyebrow={`${portalNames[portal]} / Overview`}
                     title={`Welcome back, ${auth.user.name.split(' ')[0]}.`}
-                    description="Your campus updates and account overview."
+                    description="Your Acadex updates and account overview."
                     actions={
                         <Badge variant="outline" className="px-3 py-2">
                             Foundation release
@@ -103,7 +103,7 @@ export default function Workspace({
                 <section className="rounded-xl border bg-card">
                     <div className="border-b p-5">
                         <h2 className="text-lg font-semibold">
-                            Campus announcements
+                            Acadex announcements
                         </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
                             Current notices published by your institution.

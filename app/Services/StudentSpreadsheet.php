@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Program;
+use App\Models\SchoolSetting;
 use App\Models\Student;
+use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -48,7 +50,8 @@ class StudentSpreadsheet
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Students');
         $sheet->mergeCells('A1:I1');
-        $sheet->setCellValue('A1', 'CAMPUSONE  |  STUDENT MIGRATION');
+        $siteName = SchoolSetting::branding()['site_name'];
+        $sheet->setCellValue('A1', Str::upper($siteName).'  |  STUDENT MIGRATION');
         $sheet->getStyle('A1:I1')->getFont()->setBold(true)->setSize(16)->getColor()->setRGB('FFFFFF');
         $sheet->getStyle('A1:I1')->getFill()->setFillType('solid')->getStartColor()->setRGB('173B70');
         $sheet->getRowDimension(1)->setRowHeight(32);
@@ -92,7 +95,7 @@ class StudentSpreadsheet
         $instructions = $spreadsheet->createSheet();
         $instructions->setTitle('Instructions');
         $rows = [
-            ['CampusOne student import template'],
+            [$siteName.' student import template'],
             ['Fill one student per row under the blue headers on the Students sheet. Do not rename or reorder the columns.'],
             ['Required: Student Name, Email Address, Student Number, Program Code, and Year Level.'],
             ['Optional: Curriculum Code, Admission Date (YYYY-MM-DD), and Section.'],
@@ -110,7 +113,7 @@ class StudentSpreadsheet
         $instructions->getColumnDimension('A')->setWidth(105);
         $instructions->getStyle('A1:A10')->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
 
-        return $this->download($spreadsheet, 'campusone-student-import-template.xlsx');
+        return $this->download($spreadsheet, Str::slug($siteName).'-student-import-template.xlsx');
     }
 
     public function export(): StreamedResponse
@@ -139,7 +142,7 @@ class StudentSpreadsheet
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
 
-        return $this->download($spreadsheet, 'campusone-students.xlsx');
+        return $this->download($spreadsheet, Str::slug(SchoolSetting::branding()['site_name']).'-students.xlsx');
     }
 
     /** @param list<string> $values */

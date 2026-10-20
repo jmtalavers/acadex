@@ -181,13 +181,19 @@ class SubjectDiscussionTest extends TestCase
         $classmate = Student::query()->create(['user_id' => $classmateUser->id, 'program_id' => $student->program_id, 'student_number' => 'STU-CLASSMATE-'.$classmateUser->id, 'year_level' => 1, 'status' => 'active']);
         $otherSection = CourseOffering::query()->create(['course_id' => $offering->course_id, 'academic_term_id' => $offering->academic_term_id, 'faculty_id' => $offering->faculty_id, 'section' => 'BSIT-1B', 'capacity' => 30, 'enrollment_status' => 'open']);
         Enrollment::query()->create(['student_id' => $classmate->id, 'course_offering_id' => $otherSection->id, 'status' => 'enrolled']);
+        $sameSectionUser = User::factory()->create();
+        $sameSectionUser->assignRole(Role::Student);
+        $sameSection = Student::query()->create(['user_id' => $sameSectionUser->id, 'program_id' => $student->program_id, 'student_number' => 'STU-SAME-'.$sameSectionUser->id, 'year_level' => 1, 'status' => 'active']);
+        Enrollment::query()->create(['student_id' => $sameSection->id, 'course_offering_id' => $offering->id, 'status' => 'enrolled']);
 
         $this->actingAs($classmateUser)->post('/settings/profile/photo', ['profile_photo' => UploadedFile::fake()->image('classmate.jpg')])->assertRedirect();
         $this->actingAs($student->user)->get('/student/classmates')->assertInertia(fn ($page) => $page
             ->component('student/classmates')
             ->where('classes.0.classmates.0.name', $classmateUser->name)
             ->where('classes.0.classmates.0.section', 'BSIT-1B')
-            ->where('classes.0.classmates.0.photo_url', route('student.classmates.photo', $classmate->id)));
+            ->where('classes.0.classmates.0.photo_url', route('student.classmates.photo', $classmate->id))
+            ->where('sections.0.name', 'BSIT-1A')
+            ->where('sections.0.classmates.0.name', $sameSectionUser->name));
         $this->get(route('student.classmates.photo', $classmate->id))->assertOk();
 
         $outsider = User::factory()->create();

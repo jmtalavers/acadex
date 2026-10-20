@@ -9,7 +9,6 @@ use App\Http\Requests\AcademicResourceRequest;
 use App\Models\AcademicTerm;
 use App\Models\AuditLog;
 use App\Models\Course;
-use App\Models\CourseOffering;
 use App\Models\CoursePrerequisite;
 use App\Models\Faculty;
 use App\Models\Section;
@@ -28,20 +27,6 @@ use Inertia\Response;
 
 class AcademicResourceController extends Controller
 {
-    public function releaseGrades(Request $request, int $offering): RedirectResponse
-    {
-        Gate::authorize('academic.manage');
-        $class = CourseOffering::query()->findOrFail($offering);
-        $count = DB::table('enrollments')->where('course_offering_id', $class->id)->whereNotNull('final_grade')->whereIn('status', ['enrolled', 'completed'])->update(['grade_published_at' => now(), 'updated_at' => now()]);
-        if ($count === 0) {
-            throw ValidationException::withMessages(['grades' => 'Enter at least one grade before publishing this class.']);
-        }
-        AuditLog::record($request->user(), 'registrar.grades_published', 'course_offering', 'Registrar published class grades.', ['offering_id' => $class->id, 'grade_count' => $count]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => $count.' grades published to students.']);
-
-        return back();
-    }
-
     public function catalog(): Response
     {
         Gate::authorize('academic.manage');

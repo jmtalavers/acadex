@@ -84,7 +84,7 @@ function CreateAccountDialog({ roles, programs, curricula, departments, close }:
             <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Create an account</DialogTitle>
-                    <DialogDescription>Create a user for any campus role. New users verify their email and change the temporary password at first login.</DialogDescription>
+                    <DialogDescription>Create a user for any Acadex role. New users verify their email and change the temporary password at first login.</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={(event) => { event.preventDefault(); form.post('/admin/users', { preserveScroll: true, onSuccess: () => { form.reset(); close(); } }); }} className="grid gap-4 sm:grid-cols-2">
                     <div className="grid gap-2"><Label htmlFor="account-name">Full name</Label><Input id="account-name" value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} required />{error('name')}</div>
@@ -257,7 +257,7 @@ export default function Users({ users, roles, filters, canCreate, programs, curr
                 <PageHeader
                     eyebrow="Administration / Access"
                     title="User management"
-                    description="Manage who can sign in and which campus responsibilities they can access. Your own access and protected administrator accounts cannot be changed here."
+                    description="Manage who can sign in and which Acadex responsibilities they can access. Your own access and protected administrator accounts cannot be changed here."
                     actions={canCreate && <Button onClick={() => setCreating(true)}><Plus className="mr-2 size-4" />Create account</Button>}
                 />
                 <section className="overflow-hidden rounded-xl border bg-card">

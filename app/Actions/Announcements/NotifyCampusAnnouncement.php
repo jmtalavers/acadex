@@ -18,7 +18,7 @@ class NotifyCampusAnnouncement
             }
 
             User::query()->where('is_active', true)->each(fn (User $user) => $user->notify(new SubjectActivityNotification([
-                'title' => 'Campus announcement',
+                'title' => 'Acadex announcement',
                 'message' => $locked->title,
                 'url' => '/dashboard',
                 'activity' => 'campus_announcement',

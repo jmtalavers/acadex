@@ -10,7 +10,7 @@ class NotifyDueCampusAnnouncements extends Command
 {
     protected $signature = 'campus-announcements:notify-due';
 
-    protected $description = 'Notify active portal users when scheduled campus announcements go live';
+    protected $description = 'Notify active portal users when scheduled Acadex announcements go live';
 
     public function handle(NotifyCampusAnnouncement $notifier): int
     {

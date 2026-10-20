@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Models\SchoolSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -26,7 +27,7 @@ class SecurityController extends Controller
     {
         $request->user()->update(['password' => $request->password, 'must_change_password' => false]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Password updated. Welcome to CampusOne.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Password updated. Welcome to '.SchoolSetting::branding()['site_name'].'.']);
 
         return redirect()->route('dashboard');
     }

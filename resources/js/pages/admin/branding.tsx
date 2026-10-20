@@ -1,6 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
-import { ImagePlus, RotateCcw, Save } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { ImagePlus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/campus';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,10 +17,19 @@ type Branding = {
     footer_text: string;
     support_email: string;
     logo_url: string | null;
+    landing_hero_image_url: string;
+    landing_hero_is_custom: boolean;
+    landing_hero_position_x: number;
+    landing_hero_position_y: number;
+    landing_hero_zoom: number;
+    landing_gallery_images: { url: string; alt: string }[];
+    landing_gallery_is_custom: boolean;
 };
 
 export default function BrandingSettings({ branding }: { branding: Branding; version: number }) {
     const [resetOpen, setResetOpen] = useState(false);
+    const [heroPreview, setHeroPreview] = useState<string | null>(null);
+    const [galleryPreviews, setGalleryPreviews] = useState<{ url: string; name: string }[]>([]);
     const form = useForm({
         site_name: branding.site_name,
         primary_color: branding.primary_color,
@@ -31,8 +40,46 @@ export default function BrandingSettings({ branding }: { branding: Branding; ver
         support_email: branding.support_email,
         logo: null as File | null,
         remove_logo: false,
+        landing_hero_image: null as File | null,
+        remove_landing_hero_image: false,
+        landing_hero_position_x: branding.landing_hero_position_x ?? 50,
+        landing_hero_position_y: branding.landing_hero_position_y ?? 50,
+        landing_hero_zoom: branding.landing_hero_zoom ?? 1,
+        landing_gallery_images: [] as File[],
+        landing_gallery_remove: [] as number[],
+        replace_landing_gallery: false,
         reason: '',
     });
+
+    function resetHeroCrop() {
+        form.setData('landing_hero_position_x', 50);
+        form.setData('landing_hero_position_y', 50);
+        form.setData('landing_hero_zoom', 1);
+    }
+
+    const remainingGallery = branding.landing_gallery_images.filter((_, index) => !form.data.landing_gallery_remove.includes(index));
+    const gallerySlotsLeft = Math.max(0, 4 - (form.data.replace_landing_gallery ? 0 : remainingGallery.length) - form.data.landing_gallery_images.length);
+
+    function addGalleryFiles(files: File[]) {
+        const capacity = Math.max(0, 4 - (form.data.replace_landing_gallery ? 0 : remainingGallery.length) - form.data.landing_gallery_images.length);
+        form.setData('landing_gallery_images', [...form.data.landing_gallery_images, ...files.slice(0, capacity)]);
+    }
+
+    useEffect(() => {
+        if (!form.data.landing_hero_image) {
+            setHeroPreview(null);
+            return;
+        }
+        const url = URL.createObjectURL(form.data.landing_hero_image);
+        setHeroPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [form.data.landing_hero_image]);
+
+    useEffect(() => {
+        const previews = form.data.landing_gallery_images.map((file) => ({ url: URL.createObjectURL(file), name: file.name }));
+        setGalleryPreviews(previews);
+        return () => previews.forEach((preview) => URL.revokeObjectURL(preview.url));
+    }, [form.data.landing_gallery_images]);
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -69,6 +116,65 @@ export default function BrandingSettings({ branding }: { branding: Branding; ver
                     </section>
 
                     <section className="space-y-5 rounded-xl border bg-card p-5 md:p-6">
+                        <div>
+                            <h2 className="text-lg font-semibold">Landing page photos</h2>
+                            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Use these default college photos or upload your own school images. Photos are shown on the public landing page and can be changed whenever you need.</p>
+                        </div>
+                        <div className="space-y-3">
+                            <Label htmlFor="landing_hero_image">Hero photo</Label>
+                            <div className="relative aspect-[16/8] w-full overflow-hidden rounded-xl border bg-slate-100" aria-label="Preview of the visible landing page hero image area">
+                                <img
+                                    src={form.data.remove_landing_hero_image ? '/images/landing/college-campus-default.jpg' : heroPreview ?? branding.landing_hero_image_url}
+                                    alt="Hero image crop preview"
+                                    className="absolute inset-0 size-full object-cover transition-transform"
+                                    style={{
+                                        objectPosition: `${form.data.landing_hero_position_x}% ${form.data.landing_hero_position_y}%`,
+                                        transform: `scale(${form.data.landing_hero_zoom})`,
+                                        transformOrigin: `${form.data.landing_hero_position_x}% ${form.data.landing_hero_position_y}%`,
+                                    }}
+                                />
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/85 via-white/45 to-transparent" />
+                                <div className="pointer-events-none absolute inset-3 rounded-lg border border-white/80 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.18)]" />
+                                <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-medium text-white">Visible hero area · 16:8 preview</span>
+                            </div>
+                            <Input id="landing_hero_image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { form.setData('landing_hero_image', event.target.files?.[0] ?? null); form.setData('remove_landing_hero_image', false); }} />
+                            <p className="text-xs text-muted-foreground">JPG, PNG, or WEBP. Maximum 1.5 MB. A wide photo works best.</p>
+                            {form.errors.landing_hero_image && <p className="text-sm text-destructive">{form.errors.landing_hero_image}</p>}
+                            <div className="grid gap-4 rounded-lg border bg-muted/20 p-4 sm:grid-cols-2">
+                                <div className="space-y-2 sm:col-span-2"><div className="flex items-center justify-between gap-3"><Label htmlFor="landing_hero_zoom">Zoom</Label><span className="text-xs text-muted-foreground">{form.data.landing_hero_zoom.toFixed(2)}×</span></div><input id="landing_hero_zoom" type="range" min="1" max="2" step="0.05" value={form.data.landing_hero_zoom} onChange={(event) => form.setData('landing_hero_zoom', Number(event.target.value))} className="w-full accent-primary"/><div className="flex justify-between text-xs text-muted-foreground"><span>Fit</span><span>Closer crop</span></div>{form.errors.landing_hero_zoom && <p className="text-sm text-destructive">{form.errors.landing_hero_zoom}</p>}</div>
+                                <div className="space-y-2"><div className="flex items-center justify-between gap-3"><Label htmlFor="landing_hero_position_x">Horizontal position</Label><span className="text-xs text-muted-foreground">{Math.round(form.data.landing_hero_position_x)}%</span></div><input id="landing_hero_position_x" type="range" min="0" max="100" step="1" value={form.data.landing_hero_position_x} onChange={(event) => form.setData('landing_hero_position_x', Number(event.target.value))} className="w-full accent-primary"/>{form.errors.landing_hero_position_x && <p className="text-sm text-destructive">{form.errors.landing_hero_position_x}</p>}</div>
+                                <div className="space-y-2"><div className="flex items-center justify-between gap-3"><Label htmlFor="landing_hero_position_y">Vertical position</Label><span className="text-xs text-muted-foreground">{Math.round(form.data.landing_hero_position_y)}%</span></div><input id="landing_hero_position_y" type="range" min="0" max="100" step="1" value={form.data.landing_hero_position_y} onChange={(event) => form.setData('landing_hero_position_y', Number(event.target.value))} className="w-full accent-primary"/>{form.errors.landing_hero_position_y && <p className="text-sm text-destructive">{form.errors.landing_hero_position_y}</p>}</div>
+                                <div className="sm:col-span-2"><Button type="button" size="sm" variant="outline" onClick={resetHeroCrop}><RotateCcw className="mr-2 size-4"/>Reset crop</Button></div>
+                            </div>
+                            {branding.landing_hero_is_custom && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.remove_landing_hero_image} onChange={(event) => { form.setData('remove_landing_hero_image', event.target.checked); if (event.target.checked) form.setData('landing_hero_image', null); }} />Use the default Acadex photo instead</label>}
+                        </div>
+                        <div className="space-y-3 border-t pt-5">
+                            <div className="flex flex-wrap items-end justify-between gap-2"><div><Label htmlFor="landing_gallery_images">College life gallery</Label><p className="mt-1 text-xs text-muted-foreground">Current gallery {branding.landing_gallery_is_custom ? '(custom)' : '(default)'}</p></div><span className="text-xs text-muted-foreground">{gallerySlotsLeft} upload {gallerySlotsLeft === 1 ? 'slot' : 'slots'} left</span></div>
+                            {form.data.replace_landing_gallery && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Replace mode is on. The selected images will become the new gallery; without uploads, the default gallery will be restored.</p>}
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                {!form.data.replace_landing_gallery && remainingGallery.map((image) => {
+                                    const originalIndex = branding.landing_gallery_images.indexOf(image);
+                                    return <figure key={`${image.url}-${originalIndex}`} className="group relative overflow-hidden rounded-xl border bg-muted/20">
+                                        <img src={image.url} alt={image.alt} className="aspect-[4/3] w-full object-cover" />
+                                        <Button type="button" variant="destructive" size="icon" aria-label={`Delete gallery image ${originalIndex + 1}`} className="absolute top-2 right-2 size-8 rounded-full opacity-90 shadow" onClick={() => form.setData('landing_gallery_remove', [...form.data.landing_gallery_remove, originalIndex])}><Trash2 className="size-4" /></Button>
+                                        <figcaption className="sr-only">{image.alt}</figcaption>
+                                    </figure>;
+                                })}
+                                {galleryPreviews.map((image, index) => <figure key={image.url} className="group relative overflow-hidden rounded-xl border bg-muted/20"><img src={image.url} alt={`Selected photo: ${image.name}`} className="aspect-[4/3] w-full object-cover"/><Button type="button" variant="destructive" size="icon" aria-label={`Remove selected image ${image.name}`} className="absolute top-2 right-2 size-8 rounded-full opacity-90 shadow" onClick={() => form.setData('landing_gallery_images', form.data.landing_gallery_images.filter((_, fileIndex) => fileIndex !== index))}><X className="size-4"/></Button><figcaption className="truncate px-2 py-1 text-xs text-muted-foreground">{image.name}</figcaption></figure>)}
+                                {form.data.replace_landing_gallery && galleryPreviews.length === 0 && <><img src="/images/landing/college-study-default.jpg" alt="Default students studying photo" className="aspect-[4/3] w-full rounded-xl border object-cover"/><img src="/images/landing/college-community-default.jpg" alt="Default college community photo" className="aspect-[4/3] w-full rounded-xl border object-cover"/></>}
+                                {!form.data.replace_landing_gallery && remainingGallery.length === 0 && galleryPreviews.length === 0 && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No photos in the gallery. Upload images to add some.</p>}
+                            </div>
+                            {form.data.landing_gallery_remove.length > 0 && !form.data.replace_landing_gallery && <Button type="button" size="sm" variant="outline" onClick={() => form.setData('landing_gallery_remove', [])}>Undo image deletions</Button>}
+                            <Input id="landing_gallery_images" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={gallerySlotsLeft === 0} onChange={(event) => { addGalleryFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
+                            <p className="text-xs text-muted-foreground">Select multiple JPG, PNG, or WEBP photos at once, up to four images total. Each image can be up to 1 MB. You can add more photos in another selection while slots remain.</p>
+                            {form.errors.landing_gallery_images && <p className="text-sm text-destructive">{form.errors.landing_gallery_images}</p>}
+                            {branding.landing_gallery_is_custom && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.replace_landing_gallery} onChange={(event) => { form.setData('replace_landing_gallery', event.target.checked); if (event.target.checked) form.setData('landing_gallery_remove', []); }} />Replace the current gallery with selected photos</label>}
+                            {form.errors['landing_gallery_images.0'] && <p className="text-sm text-destructive">{form.errors['landing_gallery_images.0']}</p>}
+                            {form.errors.landing_gallery_remove && <p className="text-sm text-destructive">{form.errors.landing_gallery_remove}</p>}
+                        </div>
+                    </section>
+
+                    <section className="space-y-5 rounded-xl border bg-card p-5 md:p-6">
                         <div><h2 className="text-lg font-semibold">Portal theme</h2><p className="mt-1 text-sm text-muted-foreground">Choose the global primary and accent colors used by shared portal components.</p></div>
                         <div className="grid gap-5 sm:grid-cols-2">
                             {[['primary_color', 'Primary color'], ['accent_color', 'Accent color']].map(([key, label]) => <div key={key} className="space-y-2"><Label htmlFor={key}>{label}</Label><div className="flex items-center gap-3"><Input id={key} type="color" className="h-11 w-16 cursor-pointer p-1" value={form.data[key as 'primary_color' | 'accent_color']} onChange={(event) => form.setData(key as 'primary_color' | 'accent_color', event.target.value)}/><Input aria-label={`${label} hex value`} value={form.data[key as 'primary_color' | 'accent_color']} onChange={(event) => form.setData(key as 'primary_color' | 'accent_color', event.target.value)} pattern="^#[0-9A-Fa-f]{6}$"/></div>{form.errors[key as 'primary_color' | 'accent_color'] && <p className="text-sm text-destructive">{form.errors[key as 'primary_color' | 'accent_color']}</p>}</div>)}
@@ -92,12 +198,12 @@ export default function BrandingSettings({ branding }: { branding: Branding; ver
                     open={resetOpen}
                     onOpenChange={setResetOpen}
                     title="Restore default branding and content?"
-                    description="This will restore the default portal name, colors, welcome page, footer, and remove the uploaded school logo. The reason above is optional; the reset is still recorded in the audit history."
+                    description="This will restore the default portal name, colors, welcome page, photos, footer, and remove uploaded branding images. The reason above is optional; the reset is still recorded in the audit history."
                     processing={form.processing}
                     onConfirm={() => form.put('/admin/branding/reset', {
                         preserveScroll: true,
                         onSuccess: () => {
-                            form.setData({ site_name: 'Acadex', primary_color: '#1d4ed8', accent_color: '#0ea5e9', welcome_heading: 'Your campus. Your journey. One place.', welcome_message: 'Stay connected to your college life. Find your subjects, view your grades, and keep up with what is happening on campus.', footer_text: 'College student portal', support_email: '', logo: null, remove_logo: false, reason: '' });
+                            form.setData({ site_name: 'Acadex', primary_color: '#1d4ed8', accent_color: '#0ea5e9', welcome_heading: 'Your college. Your journey. One place.', welcome_message: 'Stay connected to your college life. Find your subjects, view your grades, and keep up with what is happening at school.', footer_text: 'College student portal', support_email: '', logo: null, remove_logo: false, landing_hero_image: null, remove_landing_hero_image: false, landing_hero_position_x: 50, landing_hero_position_y: 50, landing_hero_zoom: 1, landing_gallery_images: [], landing_gallery_remove: [], replace_landing_gallery: false, reason: '' });
                             setResetOpen(false);
                         },
                     })}

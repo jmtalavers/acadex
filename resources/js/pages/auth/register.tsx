@@ -11,9 +11,10 @@ import { store } from '@/routes/register';
 
 type Props = {
     passwordRules: string;
+    programs: { id: number; code: string; name: string }[];
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, programs }: Props) {
     return (
         <>
             <Head title="Register" />
@@ -26,6 +27,9 @@ export default function Register({ passwordRules }: Props) {
                 {({ processing, errors }) => (
                     <>
                         <div className="grid gap-6">
+                            <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
+                                Submit an application for Registrar review. Portal access and class enrollment are provided after approval.
+                            </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
                                 <Input
@@ -42,6 +46,41 @@ export default function Register({ passwordRules }: Props) {
                                     message={errors.name}
                                     className="mt-2"
                                 />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="requested_program_id">Program</Label>
+                                <select id="requested_program_id" name="requested_program_id" required defaultValue="" className="h-10 rounded-md border border-input bg-background px-3 text-sm">
+                                    <option value="" disabled>Select a program</option>
+                                    {programs.map((program) => <option key={program.id} value={program.id}>{program.code} · {program.name}</option>)}
+                                </select>
+                                <InputError message={errors.requested_program_id} />
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="entry_type">Applicant type</Label>
+                                    <select id="entry_type" name="entry_type" required defaultValue="first_year" className="h-10 rounded-md border border-input bg-background px-3 text-sm">
+                                        <option value="first_year">First-year applicant</option><option value="transferee">Transferee</option><option value="returning">Returning student</option>
+                                    </select>
+                                    <InputError message={errors.entry_type} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="requested_year_level">Year level</Label>
+                                    <select id="requested_year_level" name="requested_year_level" required defaultValue="1" className="h-10 rounded-md border border-input bg-background px-3 text-sm">
+                                        {[1,2,3,4,5,6,7,8,9,10].map((year) => <option key={year} value={year}>Year {year}</option>)}
+                                    </select>
+                                    <InputError message={errors.requested_year_level} />
+                                </div>
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="contact_number">Contact number <span className="text-muted-foreground">(optional)</span></Label>
+                                <Input id="contact_number" name="contact_number" type="tel" autoComplete="tel" placeholder="09XX XXX XXXX" />
+                                <InputError message={errors.contact_number} />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="applicant_note">Note for the Registrar <span className="text-muted-foreground">(optional)</span></Label>
+                                <textarea id="applicant_note" name="applicant_note" maxLength={1000} rows={3} className="rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Share any details that may help review your application." />
+                                <InputError message={errors.applicant_note} />
                             </div>
 
                             <div className="grid gap-2">

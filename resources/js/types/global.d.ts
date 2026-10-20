@@ -19,6 +19,9 @@ declare module '@inertiajs/core' {
                 welcome_message: string;
                 footer_text: string;
                 support_email: string;
+                landing_hero_position_x: number;
+                landing_hero_position_y: number;
+                landing_hero_zoom: number;
             };
             auth: Auth;
             registrationEnabled: boolean;

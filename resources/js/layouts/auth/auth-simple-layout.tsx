@@ -25,7 +25,7 @@ export default function AuthSimpleLayout({
                 </Link>
                 <div className="relative my-20 max-w-lg">
                     <p className="mb-5 text-xs font-semibold tracking-[0.2em] text-blue-200 uppercase">
-                        Your campus, connected
+                        Your Acadex portal, connected
                     </p>
                     <h2 className="text-5xl leading-tight font-semibold tracking-tight">
                         A shared place.
@@ -33,7 +33,7 @@ export default function AuthSimpleLayout({
                     </h2>
                     <p className="mt-6 max-w-sm text-base leading-7 text-blue-100">
                         One secure workspace for students, educators, and the
-                        people who keep your campus moving.
+                        people who keep your college community moving.
                     </p>
                 </div>
                 <p className="relative text-xs text-blue-200">
@@ -51,7 +51,7 @@ export default function AuthSimpleLayout({
                     </Link>
                     <div>
                         <p className="mb-3 text-xs font-medium tracking-widest text-primary uppercase">
-                            Campus access
+                        Acadex portal access
                         </p>
                         <h1 className="text-2xl font-semibold tracking-tight">
                             {title}

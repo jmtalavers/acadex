@@ -19,12 +19,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $ends_at
  * @property int $seats_taken
  */
-#[Fillable(['course_id', 'academic_term_id', 'faculty_id', 'section', 'instructor', 'schedule', 'room', 'capacity', 'enrollment_status', 'meeting_days', 'starts_at', 'ends_at'])]
+#[Fillable(['course_id', 'academic_term_id', 'faculty_id', 'section', 'instructor', 'schedule', 'room', 'capacity', 'enrollment_status', 'meeting_days', 'starts_at', 'ends_at', 'grade_submission_status', 'grade_submitted_at', 'grade_submitted_by', 'grade_reviewed_at', 'grade_reviewed_by', 'grade_review_note'])]
 class CourseOffering extends Model
 {
     protected function casts(): array
     {
-        return ['capacity' => 'integer'];
+        return ['capacity' => 'integer', 'grade_submitted_at' => 'datetime', 'grade_reviewed_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Course, $this> */

@@ -89,6 +89,29 @@ class CampusAnnouncementTest extends TestCase
         $this->assertDatabaseCount('announcements', 0);
     }
 
+    public function test_school_administrator_can_delete_announcement_and_its_uploaded_photos(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        $admin->syncRoles([Role::SchoolAdministrator->value]);
+        $post = CampusAnnouncement::query()->create([
+            'title' => 'Old notice',
+            'body' => 'This notice should be deleted.',
+            'category' => 'Campus',
+            'published_at' => now()->subHour(),
+            'expires_at' => now()->addDay(),
+        ]);
+        $imagePath = UploadedFile::fake()->image('notice.jpg')->store('campus-announcements/'.$post->id, 'local');
+        $image = $post->images()->create(['path' => $imagePath, 'alt_text' => 'Old notice', 'position' => 0]);
+
+        $this->actingAs($admin)->delete('/admin/announcements/'.$post->id)->assertRedirect();
+
+        $this->assertDatabaseMissing('announcements', ['id' => $post->id]);
+        $this->assertDatabaseMissing('campus_announcement_images', ['id' => $image->id]);
+        Storage::disk('local')->assertMissing($imagePath);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'campus.announcement_deleted']);
+    }
+
     public function test_announcement_cannot_be_created_with_a_past_start_date(): void
     {
         $admin = User::factory()->create();

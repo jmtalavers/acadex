@@ -33,7 +33,7 @@ class StudentRegistrationTest extends TestCase
         $this->assertDatabaseHas('enrollments', ['id' => $enrollment->id, 'student_id' => $student->id, 'course_offering_id' => $offering->id, 'status' => 'enrolled']);
     }
 
-    public function test_faculty_can_save_assigned_class_grade_but_student_sees_only_published_grades(): void
+    public function test_faculty_forwards_subject_grade_sheet_for_registrar_approval_before_publication(): void
     {
         [$student, $offering] = $this->fixture();
         $facultyUser = User::factory()->create();
@@ -41,14 +41,28 @@ class StudentRegistrationTest extends TestCase
         $faculty = Faculty::query()->create(['user_id' => $facultyUser->id, 'department_id' => Department::query()->firstOrFail()->id, 'employee_number' => 'EMP-1', 'employment_status' => 'active']);
         $offering->update(['faculty_id' => $faculty->id]);
         $enrollment = Enrollment::query()->create(['student_id' => $student->id, 'course_offering_id' => $offering->id, 'status' => 'enrolled']);
-        $this->actingAs($facultyUser)->put("/faculty/classes/{$offering->id}/enrollments/{$enrollment->id}/grade", ['final_grade' => '1.75'])->assertRedirect();
+        $secondUser = User::factory()->create();
+        $second = Student::query()->create(['user_id' => $secondUser->id, 'program_id' => $student->program_id, 'student_number' => 'BULK-'.$secondUser->id, 'year_level' => 1, 'status' => 'active']);
+        $secondEnrollment = Enrollment::query()->create(['student_id' => $second->id, 'course_offering_id' => $offering->id, 'status' => 'enrolled']);
+        $gradeSheet = ['grades' => [
+            ['enrollment_id' => $enrollment->id, 'final_grade' => '1.75'],
+            ['enrollment_id' => $secondEnrollment->id, 'final_grade' => '2.00'],
+        ]];
+        $this->actingAs($facultyUser)->put("/faculty/classes/{$offering->id}/grades", $gradeSheet)->assertRedirect();
         $this->assertDatabaseHas('enrollments', ['id' => $enrollment->id, 'final_grade' => '1.75', 'grade_published_at' => null]);
+        $this->post("/faculty/classes/{$offering->id}/grades/submit", $gradeSheet)->assertRedirect();
+        $this->assertDatabaseHas('course_offerings', ['id' => $offering->id, 'grade_submission_status' => 'submitted']);
 
         $this->actingAs($student->user)->get('/student/grades')->assertOk()->assertInertia(fn ($page) => $page->where('enrollments.0.grade', null));
 
         $registrar = User::factory()->create();
         $registrar->assignRole(Role::Registrar);
-        $this->actingAs($registrar)->post("/admin/academic/offerings/{$offering->id}/publish-grades")->assertRedirect();
+        $this->actingAs($registrar)->get('/registrar/grade-submissions')->assertOk();
+        $this->post("/registrar/grade-submissions/{$offering->id}/publish")->assertStatus(409);
+        $this->post("/registrar/grade-submissions/{$offering->id}/approve", ['review_note' => 'Checked and complete'])->assertRedirect();
+        $this->assertDatabaseHas('course_offerings', ['id' => $offering->id, 'grade_submission_status' => 'approved']);
+        $this->actingAs($student->user)->get('/student/grades')->assertOk()->assertInertia(fn ($page) => $page->where('enrollments.0.grade', null));
+        $this->actingAs($registrar)->post("/registrar/grade-submissions/{$offering->id}/publish")->assertRedirect();
         $this->actingAs($student->user)->get('/student/grades')->assertInertia(fn ($page) => $page->where('enrollments.0.grade', '1.75'));
     }
 
@@ -69,7 +83,8 @@ class StudentRegistrationTest extends TestCase
             ->where('classes.0.id', $offering->id)
             ->where('classes.0.students.0.id', $enrollment->id)
             ->where('classes.0.students.0.grade', '1.75')
-            ->where('classes.0.students.0.published', false));
+            ->where('classes.0.students.0.published', false)
+            ->where('classes.0.grade_status', 'draft'));
 
         $this->actingAs($student->user)->get('/faculty/grades')->assertForbidden();
     }

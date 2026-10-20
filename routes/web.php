@@ -19,18 +19,23 @@ use App\Http\Controllers\FacultyClassController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PrivateMessagingController;
 use App\Http\Controllers\ProfilePhotoController;
+use App\Http\Controllers\RegistrarGradeSubmissionController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\StudentApplicationController;
 use App\Http\Controllers\StudentClassmateController;
 use App\Http\Controllers\StudentCourseRegistrationController;
 use App\Http\Controllers\StudentPortalController;
 use App\Http\Controllers\StudentSubjectController;
+use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', WelcomeController::class)->name('home');
 Route::get('branding/logo', [BrandingController::class, 'logo'])->name('branding.logo.show');
+Route::get('branding/landing-assets/{asset}', [BrandingController::class, 'landingAsset'])->name('branding.landing-assets.show');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('student/application-status', [StudentApplicationController::class, 'status'])->name('student.application-status');
     Route::get('password/change', [SecurityController::class, 'forceChange'])->name('password.change');
     Route::put('password/change', [SecurityController::class, 'updateForcedPassword'])->middleware('throttle:6,1')->name('password.change.update');
 });
@@ -39,6 +44,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('course-announcement-images/{image}', [CourseAnnouncementImageController::class, 'show'])->name('course-announcement-images.show');
     Route::get('campus-announcement-images/{image}', [CampusAnnouncementImageController::class, 'show'])->name('campus-announcement-images.show');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('registrar/student-applications', [StudentApplicationController::class, 'index'])->middleware('can:student-applications.manage')->name('registrar.student-applications.index');
+    Route::post('registrar/student-applications/{application}/approve', [StudentApplicationController::class, 'approve'])->middleware(['can:student-applications.manage', 'throttle:20,1'])->name('registrar.student-applications.approve');
+    Route::post('registrar/student-applications/{application}/reject', [StudentApplicationController::class, 'reject'])->middleware(['can:student-applications.manage', 'throttle:20,1'])->name('registrar.student-applications.reject');
+    Route::get('registrar/grade-submissions', [RegistrarGradeSubmissionController::class, 'index'])->middleware('can:grades.review')->name('registrar.grade-submissions.index');
+    Route::post('registrar/grade-submissions/{offering}/approve', [RegistrarGradeSubmissionController::class, 'approve'])->middleware(['can:grades.review', 'throttle:20,1'])->name('registrar.grade-submissions.approve');
+    Route::post('registrar/grade-submissions/{offering}/return', [RegistrarGradeSubmissionController::class, 'returnToFaculty'])->middleware(['can:grades.review', 'throttle:20,1'])->name('registrar.grade-submissions.return');
+    Route::post('registrar/grade-submissions/{offering}/publish', [RegistrarGradeSubmissionController::class, 'publish'])->middleware(['can:grades.review', 'throttle:20,1'])->name('registrar.grade-submissions.publish');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('messages', [PrivateMessagingController::class, 'index'])->name('messages.index');
@@ -61,6 +73,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/announcements', [CampusAnnouncementController::class, 'index'])->middleware('can:campus-announcements.manage')->name('admin.announcements.index');
     Route::post('admin/announcements', [CampusAnnouncementController::class, 'store'])->middleware(['can:campus-announcements.manage', 'throttle:10,1'])->name('admin.announcements.store');
     Route::put('admin/announcements/{announcement}', [CampusAnnouncementController::class, 'update'])->middleware(['can:campus-announcements.manage', 'throttle:10,1'])->name('admin.announcements.update');
+    Route::delete('admin/announcements/{announcement}', [CampusAnnouncementController::class, 'destroy'])->middleware(['can:campus-announcements.manage', 'throttle:10,1'])->name('admin.announcements.destroy');
 
     Route::post('admin/users', [UserAccessController::class, 'store'])
         ->middleware(['can:users.create', 'password.confirm', 'throttle:10,1'])
@@ -82,10 +95,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:system-branding.manage')
         ->name('admin.branding.edit');
     Route::put('admin/branding', [BrandingController::class, 'update'])
-        ->middleware(['can:system-branding.manage', 'password.confirm', 'throttle:10,1'])
+        ->middleware(['can:system-branding.manage', 'throttle:10,1'])
         ->name('admin.branding.update');
     Route::put('admin/branding/reset', [BrandingController::class, 'reset'])
-        ->middleware(['can:system-branding.manage', 'password.confirm', 'throttle:10,1'])
+        ->middleware(['can:system-branding.manage', 'throttle:10,1'])
         ->name('admin.branding.reset');
 
     Route::get('admin/faculty-assignments', [FacultyAssignmentApprovalController::class, 'index'])
@@ -113,13 +126,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('{resource}', [AcademicResourceController::class, 'store'])->name('store');
         Route::put('{resource}/{record}', [AcademicResourceController::class, 'update'])->name('update');
         Route::delete('{resource}/{record}', [AcademicResourceController::class, 'destroy'])->name('destroy');
-        Route::post('offerings/{offering}/publish-grades', [AcademicResourceController::class, 'releaseGrades'])->name('publish-grades');
     });
 
     Route::middleware('can:faculty.view')->prefix('faculty/classes')->name('faculty.classes.')->group(function (): void {
         Route::get('/', [FacultyClassController::class, 'index'])->name('index');
         Route::get('{offering}', [FacultyClassController::class, 'show'])->name('show');
-        Route::put('{offering}/enrollments/{enrollment}/grade', [FacultyClassController::class, 'grade'])->name('grade');
+        Route::put('{offering}/grades', [FacultyClassController::class, 'saveGrades'])->middleware('throttle:20,1')->name('grades.save');
+        Route::post('{offering}/grades/submit', [FacultyClassController::class, 'submitGrades'])->middleware('throttle:10,1')->name('grades.submit');
         Route::post('{offering}/announcements', [FacultyClassController::class, 'announcement'])->name('announcements.store');
         Route::put('{offering}/announcements/{announcement}', [FacultyClassController::class, 'updateAnnouncement'])->name('announcements.update');
         Route::post('{offering}/comments/{comment}/reply', [FacultyClassController::class, 'reply'])->middleware('throttle:30,1')->name('comments.reply');

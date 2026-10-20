@@ -47,6 +47,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('users.create', fn (User $user): bool => $user->hasRole(Role::SuperAdministrator));
         Gate::define('system-branding.manage', fn (User $user): bool => $user->hasRole(Role::SuperAdministrator));
         Gate::define('campus-announcements.manage', fn (User $user): bool => $user->hasPermission('users.manage'));
+        Gate::define('student-applications.manage', fn (User $user): bool => $user->hasAnyRole([Role::Registrar, Role::SchoolAdministrator]));
+        Gate::define('grades.review', fn (User $user): bool => $user->hasAnyRole([Role::Registrar, Role::SchoolAdministrator]));
         foreach ([AcademicYear::class, AcademicTerm::class, College::class, Department::class, Program::class, Section::class, Course::class, CourseOffering::class, CoursePrerequisite::class, Curriculum::class, CurriculumCourse::class, Student::class, Faculty::class] as $model) {
             Gate::policy($model, AcademicRecordPolicy::class);
         }

@@ -53,7 +53,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'notifications' => fn (): array => $user?->notifications()->latest()->limit(10)->get()->map(fn ($notification): array => [
                 'id' => $notification->id,
-                'title' => $notification->data['title'] ?? 'CampusOne update',
+                'title' => $notification->data['title'] ?? $branding['site_name'].' update',
                 'message' => $notification->data['message'] ?? '',
                 'href' => $notification->data['url'] ?? '/dashboard',
                 'read' => $notification->read_at !== null,

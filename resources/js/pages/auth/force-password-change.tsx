@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import AuthLayout from '@/layouts/auth-layout';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 
 export default function ForcePasswordChange({ name, passwordRules }: { name: string; passwordRules: string }) {
+    const { branding } = usePage().props;
     return (
         <>
             <Head title="Change your temporary password" />
             <div className="space-y-6">
                 <div className="space-y-2">
-                    <p className="text-sm font-medium text-blue-700">CampusOne student account</p>
+                    <p className="text-sm font-medium text-blue-700">{branding.site_name} student account</p>
                     <h1 className="text-2xl font-semibold">Hi, {name}. Set a new password</h1>
                     <p className="text-sm text-muted-foreground">For your account security, change the temporary password before using the student portal.</p>
                 </div>
@@ -43,4 +44,4 @@ export default function ForcePasswordChange({ name, passwordRules }: { name: str
     );
 }
 
-ForcePasswordChange.layout = (page: React.ReactNode) => <AuthLayout title="Secure your account" description="A one-time step before entering CampusOne.">{page}</AuthLayout>;
+ForcePasswordChange.layout = (page: React.ReactNode) => <AuthLayout title="Secure your account" description="A one-time step before entering your student portal.">{page}</AuthLayout>;

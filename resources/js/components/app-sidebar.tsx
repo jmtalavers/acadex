@@ -74,7 +74,7 @@ export function AppSidebar() {
         ...(auth.permissions.includes('users.manage')
             ? [
                   {
-                      title: 'Campus announcements',
+                      title: 'Acadex announcements',
                       href: '/admin/announcements',
                       icon: Megaphone,
                   },
@@ -97,6 +97,12 @@ export function AppSidebar() {
                       href: '/admin/academic',
                       icon: School,
                   },
+              ]
+            : []),
+        ...(auth.roles.some((role) => ['registrar', 'school_administrator'].includes(role.value))
+            ? [
+                  { title: 'Student applications', href: '/registrar/student-applications', icon: ClipboardList },
+                  { title: 'Grade submissions', href: '/registrar/grade-submissions', icon: GraduationCap },
               ]
             : []),
         ...(auth.permissions.includes('settings.manage')
@@ -168,7 +174,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={items} label="Campus workspace" />
+                <NavMain items={items} label="Acadex workspace" />
             </SidebarContent>
 
             <SidebarFooter>

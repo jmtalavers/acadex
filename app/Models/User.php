@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -80,6 +81,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function hasPermission(string $permission): bool
     {
         return in_array($permission, $this->permissionNames(), true);
+    }
+
+    public function studentApplication(): HasOne
+    {
+        return $this->hasOne(StudentApplication::class);
+    }
+
+    public function student(): HasOne
+    {
+        return $this->hasOne(Student::class);
     }
 
     public function sendEmailVerificationNotification(): void

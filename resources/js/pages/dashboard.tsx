@@ -92,7 +92,7 @@ export default function Dashboard({
     enrollments,
     announcements,
 }: Props) {
-    const { auth } = usePage().props;
+    const { auth, branding } = usePage().props;
     const [search, setSearch] = useState('');
     const [term, setTerm] = useState('all');
     const overview = section === 'dashboard';
@@ -129,7 +129,7 @@ export default function Dashboard({
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="mb-2 text-xs font-semibold tracking-[0.2em] text-blue-700 uppercase dark:text-blue-400">
-                            Acadex / Student portal
+                            {branding.site_name} / Student portal
                         </p>
                         <h1 className="text-3xl font-semibold tracking-tight">
                             {overview
@@ -149,13 +149,13 @@ export default function Dashboard({
                     </Badge>
                 </header>
                 {overview && (
-                    <section aria-label="Campus announcements carousel" aria-roledescription="carousel" className="overflow-hidden rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-5 shadow-md md:p-7">
+                    <section aria-label="Acadex announcements carousel" aria-roledescription="carousel" className="overflow-hidden rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-5 shadow-md md:p-7">
                         {featuredAnnouncement ? <>
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="flex items-center gap-3">
                                     <span className="flex size-11 items-center justify-center rounded-xl bg-amber-100 text-amber-800"><Megaphone className="size-5" /></span>
                                     <div>
-                                        <p className="text-xs font-bold tracking-wider text-amber-800 uppercase">Campus announcements</p>
+                                        <p className="text-xs font-bold tracking-wider text-amber-800 uppercase">Acadex announcements</p>
                                         <Badge variant="outline" className="mt-1 border-amber-300 bg-white">{featuredAnnouncement.category}</Badge>
                                     </div>
                                 </div>
@@ -178,7 +178,7 @@ export default function Dashboard({
                                 </div>}
                                 <Button asChild variant="outline" className="border-amber-300 bg-white"><Link href="/student/announcements">View all announcements <ArrowUpRight className="size-4" /></Link></Button>
                             </div>
-                        </> : <div className="flex items-center gap-3 text-slate-700"><Megaphone className="size-5 text-amber-700" /><p className="font-medium">No current campus announcements.</p></div>}
+                        </> : <div className="flex items-center gap-3 text-slate-700"><Megaphone className="size-5 text-amber-700" /><p className="font-medium">No current Acadex announcements.</p></div>}
                     </section>
                 )}
                 {!student && (
@@ -213,7 +213,7 @@ export default function Dashboard({
                             <p className="relative mt-3 max-w-lg text-sm text-slate-600">
                                 {student
                                     ? `Year ${student.year_level} · ${student.program_code} · ${student.status}`
-                                    : 'Access your subjects, follow your progress, and keep up with campus announcements.'}
+                                    : 'Access your subjects, follow your progress, and keep up with Acadex announcements.'}
                             </p>
                             {currentTerm && (
                                 <p className="relative mt-2 text-sm font-medium text-blue-800">
@@ -554,7 +554,7 @@ export default function Dashboard({
                         <div className="mb-5 flex items-center gap-3">
                             <Megaphone className="size-5 text-blue-700 dark:text-blue-400" />
                             <h2 className="text-lg font-semibold">
-                                Campus announcements
+                                Acadex announcements
                             </h2>
                         </div>
                         {announcements.data.length ? (
@@ -601,7 +601,7 @@ export default function Dashboard({
                     </section>
                 )}
                 <footer className="pb-4 text-xs text-muted-foreground">
-                    Acadex · Student services
+                    {branding.site_name} · Student services
                 </footer>
             </div>
         </>

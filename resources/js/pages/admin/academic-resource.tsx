@@ -424,20 +424,6 @@ export default function AcademicResource({
                                                             <Link href={`/admin/academic/students/${row.id}/sections`}>Assign section</Link>
                                                         </Button>
                                                     )}
-                                                    {resource ===
-                                                        'course-offerings' && (
-                                                        <Button
-                                                            size="sm"
-                                                            variant="secondary"
-                                                            onClick={() =>
-                                                                router.post(
-                                                                    `/admin/academic/offerings/${row.id}/publish-grades`,
-                                                                )
-                                                            }
-                                                        >
-                                                            Publish grades
-                                                        </Button>
-                                                    )}
                                                     <Button
                                                         aria-label={`Delete record ${row.id}`}
                                                         size="icon"
@@ -459,7 +445,7 @@ export default function AcademicResource({
                     ) : (
                         <EmptyState
                             title={`No ${title.toLowerCase()} yet`}
-                            description="Add your first record to start building the campus academic structure."
+                            description="Add your first record to start building the college academic structure."
                             action={
                                 <Button onClick={() => setEditing(null)}>
                                     <Plus className="mr-2 size-4" />
