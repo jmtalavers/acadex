@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AcademicResourceController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BrandingController;
 use App\Http\Controllers\Admin\CampusAnnouncementController;
+use App\Http\Controllers\Admin\CapybaraXpController;
 use App\Http\Controllers\Admin\RegistrarStudentEnrollmentController;
 use App\Http\Controllers\Admin\SchoolSettingController;
 use App\Http\Controllers\Admin\StudentMigrationController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\DepartmentAssignmentController;
 use App\Http\Controllers\FacultyAssignmentApprovalController;
 use App\Http\Controllers\FacultyAttendanceController;
 use App\Http\Controllers\FacultyClassController;
+use App\Http\Controllers\FacultyXpAwardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfficialReceiptController;
 use App\Http\Controllers\PrivateMessagingController;
@@ -28,9 +30,11 @@ use App\Http\Controllers\RegistrarGradeSubmissionController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\StudentApplicationController;
 use App\Http\Controllers\StudentAttendanceController;
+use App\Http\Controllers\StudentCapybaraWorldController;
 use App\Http\Controllers\StudentClassmateController;
 use App\Http\Controllers\StudentCourseRegistrationController;
 use App\Http\Controllers\StudentFinanceController;
+use App\Http\Controllers\StudentGenderController;
 use App\Http\Controllers\StudentPortalController;
 use App\Http\Controllers\StudentSubjectController;
 use App\Http\Controllers\WelcomeController;
@@ -166,6 +170,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('faculty/grades', [FacultyClassController::class, 'gradebook'])
         ->middleware('can:faculty.view')->name('faculty.grades');
+    Route::middleware('can:faculty.view')->prefix('faculty/xp-awards')->name('faculty.xp-awards.')->group(function (): void {
+        Route::get('/', [FacultyXpAwardController::class, 'index'])->name('index');
+        Route::post('/', [FacultyXpAwardController::class, 'store'])->middleware('throttle:20,1')->name('store');
+    });
+
+    Route::middleware('can:users.manage')->prefix('admin/capybara-xp')->name('admin.capybara-xp.')->group(function (): void {
+        Route::get('/', [CapybaraXpController::class, 'index'])->name('index');
+        Route::post('{transaction}/reverse', [CapybaraXpController::class, 'reverse'])->middleware('throttle:20,1')->name('reverse');
+    });
 });
 
 // Student Portal
@@ -173,10 +186,14 @@ Route::middleware(['auth', 'verified', 'can:student-portal.view'])->group(functi
     Route::get('student', StudentPortalController::class)->name('student.dashboard');
     Route::get('student/courses', [StudentCourseRegistrationController::class, 'index'])->name('student.courses');
     Route::get('student/profile', StudentPortalController::class)->name('student.profile');
+    Route::patch('student/profile/gender', StudentGenderController::class)->middleware('throttle:10,1')->name('student.profile.gender');
     Route::get('student/subjects', StudentPortalController::class)->name('student.subjects');
     Route::get('student/subjects/{offering}', [StudentSubjectController::class, 'show'])->name('student.subjects.show');
     Route::post('student/attendance/{record}/correction-requests', [AttendanceCorrectionController::class, 'store'])->middleware('throttle:10,1')->name('student.attendance-corrections.store');
     Route::get('student/classmates', StudentClassmateController::class)->name('student.classmates');
+    Route::get('student/capybara-world', [StudentCapybaraWorldController::class, 'index'])->name('student.capybara-world');
+    Route::post('student/capybara-world/actions', [StudentCapybaraWorldController::class, 'action'])->middleware('throttle:90,1')->name('student.capybara-world.actions');
+    Route::patch('student/capybara-world/preferences', [StudentCapybaraWorldController::class, 'preferences'])->middleware('throttle:20,1')->name('student.capybara-world.preferences');
     Route::get('student/attendance', StudentAttendanceController::class)->name('student.attendance');
     Route::get('student/attendance/open-sessions', [StudentAttendanceController::class, 'openQrSessions'])->middleware('throttle:60,1')->name('student.attendance.open-sessions');
     Route::post('student/subjects/{offering}/attendance/check-in', [AttendanceQrController::class, 'selfCheckIn'])->middleware('throttle:10,1')->name('student.attendance.self-check-in');

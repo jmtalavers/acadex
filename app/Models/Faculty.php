@@ -33,4 +33,10 @@ class Faculty extends Model
     {
         return $this->hasMany(CourseOffering::class);
     }
+
+    /** @return HasMany<TeacherXpAward, $this> */
+    public function capybaraXpAwards(): HasMany
+    {
+        return $this->hasMany(TeacherXpAward::class);
+    }
 }

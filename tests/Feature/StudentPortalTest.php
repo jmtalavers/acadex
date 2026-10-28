@@ -70,6 +70,16 @@ class StudentPortalTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('student', null)->has('enrollments', 0));
     }
 
+    public function test_student_can_set_their_capybara_gender_style(): void
+    {
+        $user = User::factory()->create();
+        $studentId = $this->student($user, '2026-003');
+
+        $this->actingAs($user)->patch('/student/profile/gender', ['gender' => 'female'])->assertRedirect();
+        $this->assertDatabaseHas('students', ['id' => $studentId, 'gender' => 'female']);
+        $this->actingAs($user)->patch('/student/profile/gender', ['gender' => 'other'])->assertSessionHasErrors('gender');
+    }
+
     public function test_announcements_exclude_drafts_scheduled_and_expired_items(): void
     {
         foreach ([

@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowUpRight,
     BookOpen,
@@ -14,6 +14,13 @@ import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AnnouncementImageCarousel, {
     type AnnouncementImage,
 } from '@/components/announcement-image-carousel';
@@ -36,6 +43,7 @@ type Props = {
     section: string;
     student: {
         student_number: string;
+        gender: 'male' | 'female' | null;
         year_level: number;
         status: string;
         program: string;
@@ -96,6 +104,7 @@ export default function Dashboard({
 }: Props) {
     const { auth, branding } = usePage().props;
     const [search, setSearch] = useState('');
+    const genderForm = useForm<{ gender: string }>({ gender: student?.gender ?? '' });
     const [term, setTerm] = useState('all');
     const overview = section === 'dashboard';
     const grades = section === 'student.grades';
@@ -115,6 +124,10 @@ export default function Dashboard({
     const featuredAnnouncement = announcements.data.length
         ? announcements.data[featuredIndex % announcements.data.length]
         : undefined;
+
+    useEffect(() => {
+        genderForm.setData('gender', student?.gender ?? '');
+    }, [student?.gender]);
 
     useEffect(() => {
         if (!overview || carouselPaused || announcements.data.length < 2)
@@ -473,6 +486,41 @@ export default function Dashboard({
                             Academic details are maintained by the registrar.
                             Request corrections through your institution.
                         </p>
+                        <form
+                            className="mt-8 max-w-md space-y-3 rounded-xl border bg-muted/30 p-4"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                genderForm.patch('/student/profile/gender', {
+                                    preserveScroll: true,
+                                });
+                            }}
+                        >
+                            <div>
+                                <h3 className="font-semibold">Capybara appearance</h3>
+                                <p className="text-sm text-muted-foreground">
+                                    Choose the character style that matches your student profile. This only changes your capybara's look.
+                                </p>
+                            </div>
+                            <Select
+                                value={genderForm.data.gender || 'unset'}
+                                onValueChange={(gender) => genderForm.setData('gender', gender === 'unset' ? '' : gender)}
+                            >
+                                <SelectTrigger aria-label="Capybara character style">
+                                    <SelectValue placeholder="Choose a style" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="unset">Not set</SelectItem>
+                                    <SelectItem value="male">Male</SelectItem>
+                                    <SelectItem value="female">Female</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            {genderForm.errors.gender && (
+                                <p className="text-sm text-destructive">{genderForm.errors.gender}</p>
+                            )}
+                            <Button type="submit" variant="outline" disabled={genderForm.processing}>
+                                {genderForm.processing ? 'Saving...' : 'Save appearance'}
+                            </Button>
+                        </form>
                         <Button asChild variant="outline" className="mt-4">
                             <Link href="/settings/profile">Manage account</Link>
                         </Button>

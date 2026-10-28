@@ -14,6 +14,8 @@ import {
     WalletCards,
     ReceiptText,
     CalendarCheck2,
+    Sparkles,
+    PawPrint,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -50,6 +52,11 @@ const mainNavItems: NavItem[] = [
         title: 'My classmates',
         href: '/student/classmates',
         icon: UsersRound,
+    },
+    {
+        title: 'Capybara World',
+        href: '/student/capybara-world',
+        icon: PawPrint,
     },
     {
         title: 'My attendance',
@@ -96,6 +103,11 @@ export function AppSidebar() {
                       title: 'User management',
                       href: '/admin/users',
                       icon: ShieldCheck,
+                  },
+                  {
+                      title: 'Capybara XP review',
+                      href: '/admin/capybara-xp',
+                      icon: Sparkles,
                   },
               ]
             : []),
@@ -179,6 +191,11 @@ export function AppSidebar() {
                       title: 'Grading',
                       href: '/faculty/grades',
                       icon: ClipboardList,
+                  },
+                  {
+                      title: 'Student Rewards',
+                      href: '/faculty/xp-awards',
+                      icon: Sparkles,
                   },
               ]
             : []),

@@ -18,7 +18,7 @@ class StudentPortalController extends Controller
             ->where('students.user_id', $request->user()->id)
             ->leftJoin('curricula', 'curricula.id', '=', 'students.curriculum_id')
             ->leftJoin('departments', 'departments.id', '=', 'programs.department_id')
-            ->select('students.id', 'students.student_number', 'students.year_level', 'students.status', 'students.admission_date', 'programs.name as program', 'programs.code as program_code', 'curricula.name as curriculum', 'departments.name as department')
+            ->select('students.id', 'students.student_number', 'students.gender', 'students.year_level', 'students.status', 'students.admission_date', 'programs.name as program', 'programs.code as program_code', 'curricula.name as curriculum', 'departments.name as department')
             ->first();
 
         $currentTerm = DB::table('academic_terms')
