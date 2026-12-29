@@ -113,6 +113,18 @@ Users added through enabled registration begin as Students. A linked registrar-m
 
 Herd serves the built frontend directly. Use `npm run dev` for frontend hot reload. No alternate PHP development server is needed.
 
+### Capybara World live connection
+
+Capybara World uses Laravel Reverb for live presence and player actions. In local Herd, keep the Reverb settings in `.env` aligned with the app and browser: `BROADCAST_CONNECTION=reverb`, matching `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET`, and `REVERB_HOST=acadex.test`, `REVERB_PORT=8081`, `REVERB_SCHEME=https`. Set `REVERB_SERVER_HOST=0.0.0.0` and `REVERB_SERVER_PORT=8081`; the `VITE_REVERB_*` values should point to the same host, port, scheme, and app key. Keep the app secret private.
+
+Herd does not start the WebSocket server automatically. From a second terminal in the project directory, run this command and leave it running:
+
+```powershell
+php artisan reverb:start --host=0.0.0.0 --port=8081 --hostname=acadex.test
+```
+
+The secure site connects to `wss://acadex.test:8081`; passing the Herd hostname lets Reverb use Herd's site certificate. If you change `VITE_REVERB_*`, restart `npm run dev` or rebuild the frontend with `npm run build` so Vite picks up the new values. Presence authorization also requires a signed-in active student with an active student record and capybara pet. No queue worker or Redis service is needed for these immediate broadcasts. See the [Laravel Reverb SSL and startup docs](https://laravel.com/docs/13.x/reverb#ssl).
+
 ## Database changes and integrity
 
 Two Phase 1 migrations create Spatie's tables and add `users.is_active`, `users.access_version`, `school_settings`, and `audit_logs`. Four Phase 2 migrations add the academic foundation. Follow-on additive migrations support class registration, grade workflow, and subject discussions. `subjects` was renamed to `courses`, and the existing course-offering foreign key column was renamed to `course_id`; existing course, offering, enrollment, term, program, and student identifiers and records remain in place. New year links were backfilled from existing term dates. New curricula, colleges, departments, prerequisite maps, course maps, faculty, subject announcements, and comments were added. The current local database is PostgreSQL `acadex`; migrations and local seeders ran successfully.
